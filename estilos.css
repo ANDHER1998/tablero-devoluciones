@@ -444,10 +444,27 @@ select {
   border-color: #b7e0c8;
 }
 
+.resumen-radicador {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.4rem 0.75rem;
+  margin-left: auto;
+}
+
+.total-monto {
+  margin: 0;
+  color: var(--bosque);
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+
 .mini-respondida {
-  background: var(--azul-claro);
-  color: var(--azul);
-  border-color: #c5d7ea;
+  background: #e3f6ea;
+  color: #146c43;
+  border-color: #b7e0c8;
 }
 
 .detalle {
@@ -470,7 +487,7 @@ select {
 
 table {
   width: 100%;
-  min-width: 760px;
+  min-width: 980px;
   border-collapse: collapse;
   font-size: 0.95rem;
 }
@@ -525,8 +542,33 @@ th {
 }
 
 .estado-respondida {
-  background: var(--azul);
+  background: #146c43;
   color: #ffffff;
+}
+
+.fecha-linea {
+  display: block;
+  white-space: nowrap;
+}
+
+.fecha-etiqueta {
+  display: inline-block;
+  min-width: 6.5rem;
+  margin-right: 0.35rem;
+  color: var(--tinta-suave);
+  font-size: 0.8rem;
+  font-weight: 700;
+}
+
+.fila-vencida .fecha-etiqueta {
+  color: #5c3038;
+}
+
+.col-monto {
+  font-variant-numeric: tabular-nums;
+  font-weight: 700;
+  text-align: right;
+  white-space: nowrap;
 }
 
 .causal-nombre,
@@ -598,6 +640,12 @@ a.enlace-correo {
   }
 
   .boton-limpiar {
+    width: 100%;
+  }
+
+  .resumen-radicador {
+    justify-content: flex-start;
+    margin-left: 0;
     width: 100%;
   }
 

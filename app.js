@@ -25,6 +25,8 @@
     ["enlaceGmail", ["enlace gmail", "enlace de gmail", "link gmail", "correo gmail", "gmail"]],
     ["envioRadicado", ["envio/radicado", "envio radicado", "numero de radicado"]],
     ["observaciones", ["observaciones", "observacion"]],
+    ["monto", ["monto"]],
+    ["valor", ["valor"]],
     ["radicador", ["radicador", "responsable"]],
     ["causal", ["causal"]],
     ["eps", ["eps"]],
@@ -409,20 +411,32 @@
       var celdas = tabla[i];
       var radicador = valorCelda(celdas, mapa.radicador);
       var eps = valorCelda(celdas, mapa.eps);
+      var observaciones = valorCelda(celdas, mapa.observaciones);
       var fechaVencimiento = moverFecha(parsearFecha(valorCelda(celdas, mapa.fechaVencimiento)), delta);
+      var fechaNotificacion = moverFecha(parsearFecha(valorCelda(celdas, mapa.fechaNotificacion)), delta);
+      var fechaRadicacion = moverFecha(extraerFechaRadicacion(observaciones), delta);
       var estadoRespuesta = valorCelda(celdas, mapa.estadoRespuesta);
       var estado = clasificar(estadoRespuesta, fechaVencimiento, hoy, umbral);
+      var monto = null;
+      if (mapa.monto != null) monto = interpretarMonto(valorCelda(celdas, mapa.monto));
+      if (monto == null && mapa.valor != null) monto = interpretarMonto(valorCelda(celdas, mapa.valor));
+      if (monto == null) monto = interpretarMonto(observaciones);
       resultado.push({
         id: valorCelda(celdas, mapa.id),
         eps: eps || "Sin EPS",
         numeroFactura: valorCelda(celdas, mapa.numeroFactura),
         causal: valorCelda(celdas, mapa.causal),
         descripcionCausal: valorCelda(celdas, mapa.descripcionCausal),
+        observaciones: observaciones,
+        fechaNotificacion: fechaNotificacion,
         fechaVencimiento: fechaVencimiento,
+        fechaRadicacion: fechaRadicacion,
         fechaTexto: formatearFecha(fechaVencimiento),
         radicador: radicador || "Sin asignar",
         estado: estado,
         diasTexto: textoDias(estado, fechaVencimiento, hoy),
+        monto: monto,
+        montoTexto: formatearPesos(monto),
         enlace: enlaceSeguro(valorCelda(celdas, mapa.enlaceGmail))
       });
     }
@@ -433,9 +447,16 @@
     return fila.numeroFactura || "Sin número";
   }
 
+  /*
+   * Urgencia: vencidas, después por vencer, luego pendientes y al final
+   * las respondidas. Dentro de cada grupo, la fecha de vencimiento más
+   * próxima (o la más atrasada) va primero.
+   */
+  var ORDEN_URGENCIA = { vencida: 0, "por-vencer": 1, pendiente: 2, respondida: 3 };
+
   function compararDetalle(a, b) {
-    var grupoA = a.estado === "vencida" ? 0 : 1;
-    var grupoB = b.estado === "vencida" ? 0 : 1;
+    var grupoA = ORDEN_URGENCIA[a.estado] == null ? 9 : ORDEN_URGENCIA[a.estado];
+    var grupoB = ORDEN_URGENCIA[b.estado] == null ? 9 : ORDEN_URGENCIA[b.estado];
     if (grupoA !== grupoB) return grupoA - grupoB;
     if (a.fechaVencimiento == null && b.fechaVencimiento == null) {
       return etiquetaFactura(a).localeCompare(etiquetaFactura(b), "es");
@@ -466,7 +487,7 @@
     });
     var secciones = orden.map(function (nombre) {
       var items = grupos[nombre].slice().sort(compararDetalle);
-      return { nombre: nombre, filas: items, conteo: contar(items) };
+      return { nombre: nombre, filas: items, conteo: contar(items), totalMonto: sumarMontos(items) };
     });
     secciones.sort(function (a, b) {
       if (b.conteo.vencida !== a.conteo.vencida) return b.conteo.vencida - a.conteo.vencida;
@@ -619,7 +640,15 @@
       li.textContent = item[2];
       minis.appendChild(li);
     });
-    summary.appendChild(minis);
+    var resumen = document.createElement("div");
+    resumen.className = "resumen-radicador";
+    resumen.appendChild(minis);
+    var total = document.createElement("p");
+    total.className = "total-monto";
+    total.setAttribute("data-total-monto", seccion.totalMonto == null ? "" : String(seccion.totalMonto));
+    total.textContent = "Total " + formatearPesos(seccion.totalMonto);
+    resumen.appendChild(total);
+    summary.appendChild(resumen);
     details.appendChild(summary);
 
     var detalle = document.createElement("div");
@@ -643,10 +672,20 @@
 
     var thead = document.createElement("thead");
     var encabezado = document.createElement("tr");
-    ["Estado", "EPS", "Número de factura", "Causal", "Fecha de vencimiento", "Días restantes o de atraso", "Correo"].forEach(function (texto) {
+    [
+      ["Estado", ""],
+      ["Número de factura", ""],
+      ["EPS", ""],
+      ["Fecha", ""],
+      ["Monto", "col-monto"],
+      ["Causal", ""],
+      ["Días restantes o de atraso", ""],
+      ["Correo", ""]
+    ].forEach(function (columna) {
       var th = document.createElement("th");
       th.scope = "col";
-      th.textContent = texto;
+      th.textContent = columna[0];
+      if (columna[1]) th.className = columna[1];
       encabezado.appendChild(th);
     });
     thead.appendChild(encabezado);
@@ -670,11 +709,13 @@
     tr.setAttribute("data-factura", fila.numeroFactura);
     tr.setAttribute("data-estado", fila.estado);
 
+    tr.setAttribute("data-monto", fila.montoTexto);
     tr.appendChild(celdaEstado(fila));
-    tr.appendChild(celdaTexto("EPS", fila.eps, ""));
     tr.appendChild(celdaTexto("Número de factura", etiquetaFactura(fila), ""));
+    tr.appendChild(celdaTexto("EPS", fila.eps, ""));
+    tr.appendChild(celdaFecha(fila));
+    tr.appendChild(celdaTexto("Monto", fila.montoTexto, "col-monto"));
     tr.appendChild(celdaCausal(fila));
-    tr.appendChild(celdaTexto("Fecha de vencimiento", fila.fechaTexto, "col-fecha"));
     tr.appendChild(celdaTexto("Días restantes o de atraso", fila.diasTexto, "col-dias"));
     var correo = celdaCorreo(fila);
     correo.classList.add("col-correo");
@@ -689,6 +730,31 @@
     insignia.className = "estado estado-" + fila.estado;
     insignia.textContent = ETIQUETA_ESTADO[fila.estado] || fila.estado;
     td.appendChild(insignia);
+    return td;
+  }
+
+  function celdaFecha(fila) {
+    var td = document.createElement("td");
+    td.dataset.etiqueta = "Fecha";
+    td.className = "col-fechas";
+    var lineas = [];
+    if (fila.fechaNotificacion != null) lineas.push(["Notificación", formatearFecha(fila.fechaNotificacion)]);
+    if (fila.fechaVencimiento != null) lineas.push(["Vencimiento", formatearFecha(fila.fechaVencimiento)]);
+    if (fila.fechaRadicacion != null) lineas.push(["Radicación", formatearFecha(fila.fechaRadicacion)]);
+    if (!lineas.length) {
+      td.textContent = "Sin fecha";
+      return td;
+    }
+    lineas.forEach(function (linea) {
+      var bloque = document.createElement("span");
+      bloque.className = "fecha-linea";
+      var etiqueta = document.createElement("span");
+      etiqueta.className = "fecha-etiqueta";
+      etiqueta.textContent = linea[0];
+      bloque.appendChild(etiqueta);
+      bloque.appendChild(document.createTextNode(linea[1]));
+      td.appendChild(bloque);
+    });
     return td;
   }
 
@@ -739,6 +805,62 @@
     );
     td.appendChild(enlace);
     return td;
+  }
+
+  /* Pesos colombianos: el punto separa miles. Sin monto conocido se muestra una raya. */
+  function parsearMonto(valor) {
+    var limpio = String(valor || "").replace(/\$/g, "").replace(/\s/g, "");
+    if (!limpio) return null;
+    var conMiles = limpio.match(/^(\d{1,3}(?:\.\d{3})+)(?:,(\d+))?$/);
+    var simple = limpio.match(/^(\d+)(?:,(\d+))?$/);
+    var partes = conMiles || simple;
+    if (!partes) return null;
+    var numero = Number(partes[1].replace(/\./g, "") + (partes[2] ? "." + partes[2] : ""));
+    return isFinite(numero) ? numero : null;
+  }
+
+  function extraerMontoTexto(texto) {
+    var fuente = String(texto || "");
+    var coincidencia = fuente.match(/monto\s*[:\-]?\s*(\$?\s*(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?)/i);
+    if (!coincidencia) {
+      coincidencia = fuente.match(/valor\s*[:\-]?\s*(\$?\s*(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d+)?)/i);
+    }
+    if (!coincidencia) return null;
+    return parsearMonto(coincidencia[1]);
+  }
+
+  function interpretarMonto(texto) {
+    if (!String(texto || "").trim()) return null;
+    var directo = parsearMonto(texto);
+    if (directo != null) return directo;
+    return extraerMontoTexto(texto);
+  }
+
+  function extraerFechaRadicacion(texto) {
+    var normal = normalizarTexto(texto);
+    var coincidencia = normal.match(/fecha de radicacion\s*[:\-]?\s*(\d{1,2}\/\d{1,2}\/\d{4}|\d{4}\/\d{1,2}\/\d{1,2})/);
+    if (!coincidencia) return null;
+    return parsearFecha(coincidencia[1]);
+  }
+
+  function formatearPesos(numero) {
+    if (numero == null || !isFinite(numero)) return "—";
+    var entero = Math.round(numero);
+    var negativo = entero < 0;
+    var texto = String(Math.abs(entero)).replace(/\B(?=(\d{3})+(?!\d))/g, ".");
+    return (negativo ? "-$" : "$") + texto;
+  }
+
+  function sumarMontos(lista) {
+    var total = 0;
+    var hay = false;
+    lista.forEach(function (fila) {
+      if (fila.monto != null) {
+        hay = true;
+        total += fila.monto;
+      }
+    });
+    return hay ? total : null;
   }
 
   function mostrarAvisoDemo() {

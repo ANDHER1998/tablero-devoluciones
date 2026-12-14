@@ -7,10 +7,12 @@ La página es un sitio estático: HTML, CSS y JavaScript, sin servidor y sin cla
 ## Qué muestra
 
 - Tres tarjetas: **Pendientes** (verde), **Por vencer** (amarillo) y **Vencidas** (rojo). Las respondidas no entran en esas tarjetas.
-- Una sección por radicador, con contadores de vencidas, por vencer, pendientes y respondidas. Quien tenga más vencidas aparece primero. Si el radicador está vacío, la sección se llama **Sin asignar**.
-- Filtros combinables por radicador, EPS y estado, y el botón **Limpiar filtros**.
-- El detalle de cada radicador: estado, EPS, número de factura, causal con su descripción, fecha de vencimiento, días restantes o de atraso, y el enlace **Abrir correo** cuando hay un enlace de Gmail.
-- Dentro de cada lista, las vencidas van primero y resaltadas; después el resto se ordena por fecha de vencimiento.
+- Una sección por radicador, con contadores de vencidas, por vencer, pendientes y respondidas, y el **total en pesos** de sus devoluciones. Quien tenga más vencidas aparece primero. Si el radicador está vacío, la sección se llama **Sin asignar**.
+- Filtros combinables por radicador, EPS y estado, y el botón **Limpiar filtros**. Las tarjetas, los conteos y los montos usan solo las filas que pasan el filtro.
+- En cada radicador, la tabla muestra el estado (vencida en rojo, por vencer en ámbar, pendiente en verde y respondida en verde), el número de factura, la EPS, la fecha de notificación y la de vencimiento, el monto, la causal, los días de plazo y el enlace **Abrir correo** cuando hay un enlace de Gmail.
+- Dentro de cada lista el orden es por urgencia: primero las vencidas, después las que están por vencer (por fecha), luego las pendientes y al final las respondidas.
+
+El monto sale de una columna llamada **Monto** o **Valor**, si existe. Si no, se lee del texto de **Observaciones** cuando aparece como `Monto $1.250.000` (punto de miles, formato colombiano). También acepta la palabra `Valor` en ese texto. Si no hay monto, la celda muestra «—». El total del radicador suma solo los montos que sí se pudieron leer. Si Observaciones trae `Fecha de radicación dd/mm/aaaa`, esa fecha se muestra junto a la notificación y al vencimiento.
 
 Una fila cuenta como **Respondida** cuando «Estado respuesta» empieza por «Respond» (no importan mayúsculas ni tildes). **Vencida** es una pendiente cuya fecha de vencimiento ya pasó. **Por vencer** es una pendiente que vence hoy o dentro del umbral (por defecto, 5 días calendario). **Pendiente** es el resto, incluidas las que no tienen fecha.
 
@@ -41,9 +43,9 @@ No hay contraseña. La etiqueta que pide a los buscadores no indexar la página 
 
 ## Cómo activar GitHub Pages
 
-Este repositorio se dejó **privado** y **sin** GitHub Pages, a propósito, para revisarlo antes de publicarlo.
+Si GitHub Pages ya está activo en la rama `main`, cada cambio que se publique en esa rama actualiza el sitio solo.
 
-En el plan gratuito, GitHub Pages solo publica repositorios **públicos**. Para encenderlo, después de la revisión:
+En el plan gratuito, GitHub Pages solo publica repositorios **públicos**. Para encenderlo:
 
 1. En el repositorio, entre a **Settings** → **General** → **Danger zone** → **Change repository visibility** y páselo a **Public**.
 2. Entre a **Settings** → **Pages**.
