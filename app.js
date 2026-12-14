@@ -432,7 +432,7 @@
 
   function textoDias(fila, hoyMarca) {
     var festivos = festivosCercanos(fila.fechaNotificacion || fila.fechaVencimiento || hoyMarca);
-    if (fila.etiqueta === "contestadas vencidas" && fila.fechaRespuesta != null && fila.fechaVencimiento != null) {
+    if (fila.estado === "respondida" && fila.fechaRespuesta != null && fila.fechaVencimiento != null && fila.fechaRespuesta > fila.fechaVencimiento) {
       var tarde = Calendario.diasHabilesHasta(fila.fechaVencimiento, fila.fechaRespuesta, festivos);
       return textoCantidadDias(tarde, "día hábil tarde", "días hábiles tarde");
     }
@@ -445,16 +445,12 @@
     return textoCantidadDias(Calendario.diasHabilesHasta(fila.fechaVencimiento, hoyMarca, festivos), "día hábil de atraso", "días hábiles de atraso");
   }
 
-  var ORDEN_ETIQUETAS = ["vence", "contesta", "vencidas", "contestadas", "contestadas vencidas"];
+  var ORDEN_ETIQUETAS = ["vence", "contesta", "vencidas", "contestadas"];
 
   function asignarEtiqueta(fila) {
     var texto = normalizarTexto(fila.estadoRespuesta);
     var respondida = texto.indexOf("respond") === 0 || texto.indexOf("contest") === 0;
     if (respondida) {
-      var sinFecha = fila.fechaRespuesta == null || fila.fechaNotificacion == null || fila.fechaVencimiento == null;
-      if (!sinFecha && fila.fechaRespuesta > fila.fechaVencimiento) {
-        return { clave: "contestadas vencidas", sinFechaRespuesta: false };
-      }
       return { clave: "contestadas", sinFechaRespuesta: fila.fechaRespuesta == null || fila.fechaNotificacion == null };
     }
     if (fila.estado === "vencida") return { clave: "vencidas", sinFechaRespuesta: false };

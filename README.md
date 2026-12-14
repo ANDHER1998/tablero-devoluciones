@@ -9,7 +9,7 @@ La página es un sitio estático: HTML, CSS y JavaScript, sin servidor y sin cla
 - Tres tarjetas: **Pendientes** (azul grisáceo), **Por vencer** (ámbar) y **Vencidas** (rojo). Las respondidas no entran en esas tarjetas.
 - Pestañas en la misma página: **General** y una por radicador (incluida **Sin asignar**). Cada pestaña muestra sus tarjetas, etiquetas, monto y tabla. La pestaña queda en la dirección como `#radicador=...` y se puede cambiar con las flechas del teclado.
 - Filtros combinables por radicador, EPS, estado y etiqueta, y el botón **Limpiar filtros**. Las tarjetas, los conteos y los montos usan solo las filas que pasan el filtro.
-- Cinco etiquetas, en este orden de prioridad: **contestadas vencidas** (se respondió después del vencimiento), **contestadas** (se respondió a tiempo, o no hay fecha para saberlo), **vencidas**, **contesta** (en gestión, en trámite o sin fecha de notificación) y **vence** (dentro del plazo). Si falta la fecha de respuesta se indica «sin fecha de respuesta».
+- Cuatro etiquetas, en este orden: **contestadas** (el estado empieza por Respond o Contest), **vencidas** (sin respuesta y fuera del plazo), **contesta** (en gestión, en trámite o sin fecha de notificación) y **vence** (dentro del plazo). Si falta la fecha de respuesta se indica «sin fecha de respuesta».
 - En cada radicador, la tabla muestra el estado (vencida en rojo, por vencer en ámbar, pendiente en azul grisáceo y respondida en azul), el número de factura, la EPS, la fecha de notificación y la de vencimiento, el monto, la causal, los días de plazo y el enlace **Abrir correo** cuando hay un enlace de Gmail.
 - Dentro de cada lista el orden es por urgencia: primero las vencidas, después las que están por vencer (por fecha), luego las pendientes y al final las respondidas.
 
@@ -32,7 +32,7 @@ Ese enlace solo responde con los datos cuando la hoja está compartida. Pasos:
 5. Confirme. No hace falta publicar la hoja en la web ni crear una clave de API.
 6. La pestaña debe llamarse exactamente `Registro`. Si le cambia el nombre, actualice `NOMBRE_PESTANA` en `config.js`.
 
-La primera fila de esa pestaña son los encabezados: ID, Fecha notificación, EPS, Número de factura, Envío/Radicado, Causal, Descripción causal, Fecha de vencimiento, Radicador, Estado respuesta, Fecha respuesta, Enlace Gmail y Observaciones. El tablero busca cada columna por el nombre, así que tolera tildes, espacios y un texto extra en el encabezado. Las fechas pueden ir como `dd/mm/aaaa` o como `aaaa-mm-dd`.
+La primera fila de esa pestaña son los encabezados: ID, Fecha notificación, EPS, Número de factura, Envío/Radicado, Causal, Descripción causal, Fecha de vencimiento, Radicador, Estado respuesta (Pendiente / En gestión / Respondida), Fecha respuesta, Enlace Gmail y Observaciones. El tablero busca cada columna por el nombre, así que tolera tildes, espacios y un texto extra en el encabezado. Las fechas pueden ir como `dd/mm/aaaa` o como `aaaa-mm-dd`.
 
 Si la hoja no se puede leer, la página lo dice y pide compartirla. Si la hoja está vacía, dice que todavía no hay devoluciones registradas.
 
