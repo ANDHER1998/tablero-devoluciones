@@ -419,17 +419,39 @@
     );
   }
 
-  function textoDias(estado, fechaNotificacion, vencimiento, hoyMarca) {
-    if (estado === "respondida") return "No aplica";
-    if (estado === "sin-fecha" || vencimiento == null) return "Sin fecha";
-    var festivos = festivosCercanos(fechaNotificacion || hoyMarca);
-    if (hoyMarca === vencimiento) return "Vence hoy";
-    if (hoyMarca < vencimiento) {
-      var restantes = Calendario.diasHabilesHasta(hoyMarca, vencimiento, festivos);
+  function textoDias(fila, hoyMarca) {
+    if (fila.etiqueta === "contestadas vencidas" && fila.fechaRespuesta != null && fila.fechaVencimiento != null) {
+      var tarde = Calendario.diasHabilesHasta(fila.fechaVencimiento, fila.fechaRespuesta, festivosCercanos(fila.fechaNotificacion || hoyMarca));
+      return tarde === 1 ? "1 día hábil tarde" : tarde + " días hábiles tarde";
+    }
+    if (fila.estado === "respondida") return fila.sinFechaRespuesta ? "Sin fecha de respuesta" : "A tiempo";
+    if (fila.estado === "sin-fecha" || fila.fechaVencimiento == null) return "Sin fecha";
+    var festivos = festivosCercanos(fila.fechaNotificacion || hoyMarca);
+    if (hoyMarca === fila.fechaVencimiento) return "Vence hoy";
+    if (hoyMarca < fila.fechaVencimiento) {
+      var restantes = Calendario.diasHabilesHasta(hoyMarca, fila.fechaVencimiento, festivos);
       return restantes === 1 ? "1 día hábil restante" : restantes + " días hábiles restantes";
     }
-    var atraso = Calendario.diasHabilesHasta(vencimiento, hoyMarca, festivos);
+    var atraso = Calendario.diasHabilesHasta(fila.fechaVencimiento, hoyMarca, festivos);
     return atraso === 1 ? "1 día hábil de atraso" : atraso + " días hábiles de atraso";
+  }
+
+  var ORDEN_ETIQUETAS = ["vence", "contesta", "vencidas", "contestadas", "contestadas vencidas"];
+
+  function asignarEtiqueta(fila) {
+    var texto = normalizarTexto(fila.estadoRespuesta);
+    var respondida = texto.indexOf("respond") === 0 || texto.indexOf("contest") === 0;
+    if (respondida) {
+      var sinFecha = fila.fechaRespuesta == null || fila.fechaNotificacion == null || fila.fechaVencimiento == null;
+      if (!sinFecha && fila.fechaRespuesta > fila.fechaVencimiento) {
+        return { clave: "contestadas vencidas", sinFechaRespuesta: false };
+      }
+      return { clave: "contestadas", sinFechaRespuesta: fila.fechaRespuesta == null || fila.fechaNotificacion == null };
+    }
+    if (fila.estado === "vencida") return { clave: "vencidas", sinFechaRespuesta: false };
+    var enGestion = texto.indexOf("gestion") !== -1 || texto.indexOf("tramite") !== -1;
+    if (fila.estado === "sin-fecha" || enGestion) return { clave: "contesta", sinFechaRespuesta: false };
+    return { clave: "vence", sinFechaRespuesta: false };
   }
 
   function formatearFecha(marca) {
@@ -476,6 +498,7 @@
       var minutos = momento ? momento.minutos : null;
       if (minutos == null && mapa.horaLlegada != null) minutos = parsearHora(valorCelda(celdas, mapa.horaLlegada));
       var fechaRadicacion = moverFecha(extraerFechaRadicacion(observaciones), delta);
+      var fechaRespuesta = moverFecha(parsearFecha(valorCelda(celdas, mapa.fechaRespuesta)), delta);
       var estadoRespuesta = valorCelda(celdas, mapa.estadoRespuesta);
       var vencimiento = fechaNotificacion == null ? null : vencimientoCalculado(fechaNotificacion, minutos);
       var estado = clasificar(estadoRespuesta, fechaNotificacion, minutos, hoy);
@@ -497,11 +520,17 @@
         fechaTexto: formatearFecha(vencimiento),
         radicador: radicador || "Sin asignar",
         estado: estado,
-        diasTexto: textoDias(estado, fechaNotificacion, vencimiento, hoy),
+        estadoRespuesta: estadoRespuesta,
+        fechaRespuesta: fechaRespuesta,
         monto: monto,
         montoTexto: formatearPesos(monto),
         enlace: enlaceSeguro(valorCelda(celdas, mapa.enlaceGmail))
       });
+      var creada = resultado[resultado.length - 1];
+      var etiqueta = asignarEtiqueta(creada);
+      creada.etiqueta = etiqueta.clave;
+      creada.sinFechaRespuesta = etiqueta.sinFechaRespuesta;
+      creada.diasTexto = textoDias(creada, hoy);
     }
     return resultado;
   }
@@ -565,6 +594,7 @@
     if (filtros.radicador && fila.radicador !== filtros.radicador) return false;
     if (filtros.eps && fila.eps !== filtros.eps) return false;
     if (filtros.estado && fila.estado !== filtros.estado) return false;
+    if (filtros.etiqueta && fila.etiqueta !== filtros.etiqueta) return false;
     return true;
   }
 
@@ -572,7 +602,8 @@
     return {
       radicador: document.getElementById("filtro-radicador").value,
       eps: document.getElementById("filtro-eps").value,
-      estado: document.getElementById("filtro-estado").value
+      estado: document.getElementById("filtro-estado").value,
+      etiqueta: document.getElementById("filtro-etiqueta").value
     };
   }
 
@@ -580,6 +611,7 @@
     document.getElementById("filtro-radicador").value = "";
     document.getElementById("filtro-eps").value = "";
     document.getElementById("filtro-estado").value = "";
+    document.getElementById("filtro-etiqueta").value = "";
     pintar();
   }
 
@@ -630,6 +662,31 @@
       return { valor: estado, texto: ETIQUETA_ESTADO[estado] };
     });
     llenarSelect("filtro-estado", estados, "Todos", true);
+    var etiquetasPresentes = {};
+    filas.forEach(function (fila) { etiquetasPresentes[fila.etiqueta] = true; });
+    var etiquetas = ORDEN_ETIQUETAS.filter(function (etiqueta) { return etiquetasPresentes[etiqueta]; }).map(function (etiqueta) {
+      return { valor: etiqueta, texto: etiqueta };
+    });
+    llenarSelect("filtro-etiqueta", etiquetas, "Todas", true);
+  }
+
+  function contarEtiquetas(lista) {
+    var conteo = {};
+    ORDEN_ETIQUETAS.forEach(function (etiqueta) { conteo[etiqueta] = 0; });
+    lista.forEach(function (fila) {
+      if (conteo[fila.etiqueta] != null) conteo[fila.etiqueta] += 1;
+    });
+    return conteo;
+  }
+
+  function pintarEtiquetas(contenedor, conteo) {
+    contenedor.replaceChildren();
+    ORDEN_ETIQUETAS.forEach(function (etiqueta) {
+      var item = document.createElement("li");
+      item.className = "etiqueta etiqueta-" + etiqueta.replace(/\s+/g, "-");
+      item.textContent = conteo[etiqueta] + " " + etiqueta;
+      contenedor.appendChild(item);
+    });
   }
 
   function pintar() {
@@ -639,6 +696,7 @@
     document.getElementById("total-pendientes").textContent = String(conteo["sin-fecha"]);
     document.getElementById("total-por-vencer").textContent = String(conteo["por-vencer"]);
     document.getElementById("total-vencidas").textContent = String(conteo.vencida);
+    pintarEtiquetas(document.getElementById("conteo-etiquetas"), contarEtiquetas(visibles));
     document.getElementById("nota-respondidas").textContent =
       "Hay " + conteo.respondida + " " + (conteo.respondida === 1 ? "respondida" : "respondidas") +
       " en esta vista. No se suman en estas tarjetas.";
@@ -712,6 +770,11 @@
     total.textContent = "Total " + formatearPesos(seccion.totalMonto);
     resumen.appendChild(total);
     summary.appendChild(resumen);
+    var etiquetas = document.createElement("ul");
+    etiquetas.className = "etiquetas etiquetas-radicador";
+    etiquetas.setAttribute("aria-label", "Etiquetas de " + seccion.nombre);
+    pintarEtiquetas(etiquetas, contarEtiquetas(seccion.filas));
+    summary.appendChild(etiquetas);
     details.appendChild(summary);
 
     var detalle = document.createElement("div");
@@ -737,6 +800,7 @@
     var encabezado = document.createElement("tr");
     [
       ["Estado", ""],
+      ["Etiqueta", ""],
       ["Número de factura", ""],
       ["EPS", ""],
       ["Fecha", ""],
@@ -774,6 +838,7 @@
 
     tr.setAttribute("data-monto", fila.montoTexto);
     tr.appendChild(celdaEstado(fila));
+    tr.appendChild(celdaEtiqueta(fila));
     tr.appendChild(celdaTexto("Número de factura", etiquetaFactura(fila), ""));
     tr.appendChild(celdaTexto("EPS", fila.eps, ""));
     tr.appendChild(celdaFecha(fila));
@@ -793,6 +858,22 @@
     insignia.className = "estado estado-" + fila.estado;
     insignia.textContent = ETIQUETA_ESTADO[fila.estado] || fila.estado;
     td.appendChild(insignia);
+    return td;
+  }
+
+  function celdaEtiqueta(fila) {
+    var td = document.createElement("td");
+    td.dataset.etiqueta = "Etiqueta";
+    var insignia = document.createElement("span");
+    insignia.className = "etiqueta etiqueta-" + String(fila.etiqueta || "").replace(/\s+/g, "-");
+    insignia.textContent = fila.etiqueta || "";
+    td.appendChild(insignia);
+    if (fila.sinFechaRespuesta) {
+      var nota = document.createElement("span");
+      nota.className = "nota-fecha";
+      nota.textContent = "sin fecha de respuesta";
+      td.appendChild(nota);
+    }
     return td;
   }
 

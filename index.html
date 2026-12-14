@@ -56,6 +56,7 @@
           </article>
         </div>
         <p id="nota-respondidas" class="nota-totales"></p>
+        <ul id="conteo-etiquetas" class="etiquetas" aria-label="Conteo por etiqueta"></ul>
         <p id="fecha-corte" class="fecha-corte"></p>
         <p id="leyenda-plazo" class="fecha-corte"></p>
       </section>
@@ -81,11 +82,17 @@
               <option value="">Todos</option>
             </select>
           </div>
+          <div class="campo">
+            <label for="filtro-etiqueta">Etiqueta</label>
+            <select id="filtro-etiqueta" name="etiqueta">
+              <option value="">Todas</option>
+            </select>
+          </div>
           <div class="campo campo-boton">
             <button type="button" id="boton-limpiar" class="boton-limpiar">Limpiar filtros</button>
           </div>
         </form>
-        <p id="ayuda-filtros" class="ayuda-filtros">Puede combinar radicador, EPS y estado. Las tarjetas, los conteos y los montos muestran solo lo que coincide.</p>
+        <p id="ayuda-filtros" class="ayuda-filtros">Puede combinar radicador, EPS, estado y etiqueta. Las tarjetas, los conteos y los montos muestran solo lo que coincide.</p>
       </section>
 
       <section class="seccion-radicadores" aria-labelledby="titulo-radicadores">
