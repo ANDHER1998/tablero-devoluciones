@@ -40,6 +40,7 @@
   var cargando = false;
   var vistaInicial = true;
   var seccionesAbiertas = {};
+  var pestanaActiva = "general";
 
   document.addEventListener("DOMContentLoaded", iniciar);
 
@@ -58,6 +59,13 @@
     });
     document.getElementById("boton-limpiar").addEventListener("click", limpiarFiltros);
     actualizarAyudas();
+    pestanaActiva = leerPestanaHash();
+    window.addEventListener("hashchange", function () {
+      var siguiente = leerPestanaHash();
+      if (siguiente === pestanaActiva) return;
+      pestanaActiva = siguiente;
+      if (filas.length) pintar();
+    });
     cargar();
   }
 
@@ -591,7 +599,6 @@
   }
 
   function pasaFiltros(fila, filtros) {
-    if (filtros.radicador && fila.radicador !== filtros.radicador) return false;
     if (filtros.eps && fila.eps !== filtros.eps) return false;
     if (filtros.estado && fila.estado !== filtros.estado) return false;
     if (filtros.etiqueta && fila.etiqueta !== filtros.etiqueta) return false;
@@ -600,7 +607,6 @@
 
   function leerFiltros() {
     return {
-      radicador: document.getElementById("filtro-radicador").value,
       eps: document.getElementById("filtro-eps").value,
       estado: document.getElementById("filtro-estado").value,
       etiqueta: document.getElementById("filtro-etiqueta").value
@@ -608,7 +614,6 @@
   }
 
   function limpiarFiltros() {
-    document.getElementById("filtro-radicador").value = "";
     document.getElementById("filtro-eps").value = "";
     document.getElementById("filtro-estado").value = "";
     document.getElementById("filtro-etiqueta").value = "";
@@ -654,7 +659,6 @@
   }
 
   function llenarFiltros() {
-    llenarSelect("filtro-radicador", unicos(filas.map(function (fila) { return fila.radicador; })), "Todos", false);
     llenarSelect("filtro-eps", unicos(filas.map(function (fila) { return fila.eps; })), "Todas", false);
     var presentes = {};
     filas.forEach(function (fila) { presentes[fila.estado] = true; });
@@ -689,36 +693,118 @@
     });
   }
 
+  function leerPestanaHash() {
+    var coincidencia = String(window.location.hash || "").match(/radicador=([^&]*)/);
+    if (!coincidencia) return "general";
+    try {
+      return decodeURIComponent(coincidencia[1].replace(/\+/g, " ")) || "general";
+    } catch (error) {
+      return "general";
+    }
+  }
+
+  function guardarPestanaHash() {
+    var valor = pestanaActiva || "general";
+    var nuevo = "#radicador=" + encodeURIComponent(valor);
+    if (window.location.hash !== nuevo) {
+      history.replaceState(null, "", nuevo);
+    }
+  }
+
   function pintar() {
     var filtros = leerFiltros();
     var visibles = filas.filter(function (fila) { return pasaFiltros(fila, filtros); });
-    var conteo = contar(visibles);
+    var secciones = agrupar(visibles);
+    if (pestanaActiva !== "general" && !secciones.some(function (seccion) { return seccion.nombre === pestanaActiva; })) {
+      pestanaActiva = "general";
+    }
+    var deLaPestana = pestanaActiva === "general"
+      ? visibles
+      : visibles.filter(function (fila) { return fila.radicador === pestanaActiva; });
+    var conteo = contar(deLaPestana);
     document.getElementById("total-pendientes").textContent = String(conteo["sin-fecha"]);
     document.getElementById("total-por-vencer").textContent = String(conteo["por-vencer"]);
     document.getElementById("total-vencidas").textContent = String(conteo.vencida);
-    pintarEtiquetas(document.getElementById("conteo-etiquetas"), contarEtiquetas(visibles));
+    pintarEtiquetas(document.getElementById("conteo-etiquetas"), contarEtiquetas(deLaPestana));
     document.getElementById("nota-respondidas").textContent =
       "Hay " + conteo.respondida + " " + (conteo.respondida === 1 ? "respondida" : "respondidas") +
       " en esta vista. No se suman en estas tarjetas.";
     document.getElementById("fecha-corte").textContent =
       "Fecha de corte: " + formatearFecha(hoy) + " (Colombia).";
+    document.getElementById("total-monto-vista").textContent = "Total " + formatearPesos(sumarMontos(deLaPestana));
+    var titulo = pestanaActiva === "general" ? "General" : pestanaActiva;
+    document.getElementById("titulo-radicadores").textContent = titulo;
     document.getElementById("resumen-vista").textContent =
-      "Mostrando " + visibles.length + " de " + filas.length + " " +
+      "Mostrando " + deLaPestana.length + " de " + filas.length + " " +
       (filas.length === 1 ? "devolución" : "devoluciones") + ".";
-
-    var lista = document.getElementById("lista-radicadores");
+    pintarPestanas(secciones, visibles);
     var aviso = document.getElementById("sin-coincidencias");
-    lista.replaceChildren();
-    if (!visibles.length) {
+    var panel = document.getElementById("panel-tabla");
+    panel.replaceChildren();
+    if (!deLaPestana.length) {
       aviso.hidden = false;
-      vistaInicial = false;
+      guardarPestanaHash();
       return;
     }
     aviso.hidden = true;
-    agrupar(visibles).forEach(function (seccion, indice) {
-      lista.appendChild(crearSeccion(seccion, indice));
+    panel.appendChild(crearTabla({ nombre: titulo, filas: deLaPestana.slice().sort(compararDetalle) }));
+    guardarPestanaHash();
+  }
+
+  function pintarPestanas(secciones, visibles) {
+    var lista = document.getElementById("pestanas");
+    var pestanas = [{ id: "general", nombre: "General", cantidad: visibles.length, vencidas: contar(visibles).vencida }];
+    secciones.forEach(function (seccion) {
+      pestanas.push({
+        id: seccion.nombre,
+        nombre: seccion.nombre,
+        cantidad: seccion.filas.length,
+        vencidas: seccion.conteo.vencida
+      });
     });
-    vistaInicial = false;
+    lista.replaceChildren();
+    pestanas.forEach(function (pestana, indice) {
+      var boton = document.createElement("button");
+      boton.type = "button";
+      boton.className = "pestana";
+      boton.setAttribute("role", "tab");
+      boton.id = "pestana-" + indice;
+      boton.setAttribute("aria-controls", "panel-tabla");
+      boton.setAttribute("aria-selected", pestana.id === pestanaActiva ? "true" : "false");
+      boton.tabIndex = pestana.id === pestanaActiva ? 0 : -1;
+      boton.dataset.pestana = pestana.id;
+      boton.appendChild(document.createTextNode(pestana.nombre + " · " + pestana.cantidad));
+      if (pestana.id !== "general" && pestana.vencidas > 0) {
+        var marca = document.createElement("span");
+        marca.className = "marca-vencidas";
+        marca.textContent = " · " + pestana.vencidas + (pestana.vencidas === 1 ? " vencida" : " vencidas");
+        boton.appendChild(marca);
+      }
+      boton.addEventListener("click", function () { seleccionarPestana(pestana.id); });
+      boton.addEventListener("keydown", teclaPestana);
+      lista.appendChild(boton);
+    });
+  }
+
+  function seleccionarPestana(id) {
+    pestanaActiva = id;
+    pintar();
+    var activa = document.querySelector('.pestana[aria-selected="true"]');
+    if (activa) activa.focus();
+  }
+
+  function teclaPestana(evento) {
+    var teclas = ["ArrowRight", "ArrowLeft", "Home", "End"];
+    if (teclas.indexOf(evento.key) === -1) return;
+    var botones = Array.prototype.slice.call(document.querySelectorAll(".pestana"));
+    var indice = botones.indexOf(evento.currentTarget);
+    if (indice < 0) return;
+    evento.preventDefault();
+    if (evento.key === "Home") indice = 0;
+    else if (evento.key === "End") indice = botones.length - 1;
+    else if (evento.key === "ArrowRight") indice = (indice + 1) % botones.length;
+    else indice = (indice - 1 + botones.length) % botones.length;
+    seleccionarPestana(botones[indice].dataset.pestana);
   }
 
   function textoCuenta(n, uno, muchos) {

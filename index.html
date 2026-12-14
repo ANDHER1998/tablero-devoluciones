@@ -36,6 +36,7 @@
     <div id="mensaje" class="mensaje" hidden></div>
 
     <div id="panel-datos" hidden>
+      <div id="pestanas" class="pestanas" role="tablist" aria-label="Vistas del tablero"></div>
       <section class="seccion-totales" aria-labelledby="titulo-totales">
         <h2 id="titulo-totales" class="solo-lectores">Totales</h2>
         <div class="tarjetas">
@@ -65,12 +66,6 @@
         <h2 id="titulo-filtros">Filtros</h2>
         <form id="form-filtros" class="rejilla-filtros" action="#" method="get">
           <div class="campo">
-            <label for="filtro-radicador">Radicador</label>
-            <select id="filtro-radicador" name="radicador">
-              <option value="">Todos</option>
-            </select>
-          </div>
-          <div class="campo">
             <label for="filtro-eps">EPS</label>
             <select id="filtro-eps" name="eps">
               <option value="">Todas</option>
@@ -92,16 +87,17 @@
             <button type="button" id="boton-limpiar" class="boton-limpiar">Limpiar filtros</button>
           </div>
         </form>
-        <p id="ayuda-filtros" class="ayuda-filtros">Puede combinar radicador, EPS, estado y etiqueta. Las tarjetas, los conteos y los montos muestran solo lo que coincide.</p>
+        <p id="ayuda-filtros" class="ayuda-filtros">Puede combinar EPS, estado y etiqueta. La pestaña activa muestra solo lo que coincide.</p>
       </section>
 
       <section class="seccion-radicadores" aria-labelledby="titulo-radicadores">
         <div class="cabecera-lista">
-          <h2 id="titulo-radicadores">Por radicador</h2>
+          <h2 id="titulo-radicadores">Detalle</h2>
           <p id="resumen-vista" class="resumen-vista" aria-live="polite"></p>
         </div>
+        <p id="total-monto-vista" class="total-monto-vista"></p>
         <p id="sin-coincidencias" class="mensaje mensaje-vacio" hidden>Ninguna devolución coincide con los filtros.</p>
-        <div id="lista-radicadores"></div>
+        <div id="panel-tabla" role="tabpanel" tabindex="0"></div>
       </section>
     </div>
   </main>

@@ -7,7 +7,7 @@ La página es un sitio estático: HTML, CSS y JavaScript, sin servidor y sin cla
 ## Qué muestra
 
 - Tres tarjetas: **Pendientes** (azul grisáceo), **Por vencer** (ámbar) y **Vencidas** (rojo). Las respondidas no entran en esas tarjetas.
-- Una sección por radicador, con contadores de vencidas, por vencer, pendientes y respondidas, y el **total en pesos** de sus devoluciones. Quien tenga más vencidas aparece primero. Si el radicador está vacío, la sección se llama **Sin asignar**.
+- Pestañas en la misma página: **General** y una por radicador (incluida **Sin asignar**). Cada pestaña muestra sus tarjetas, etiquetas, monto y tabla. La pestaña queda en la dirección como `#radicador=...` y se puede cambiar con las flechas del teclado.
 - Filtros combinables por radicador, EPS, estado y etiqueta, y el botón **Limpiar filtros**. Las tarjetas, los conteos y los montos usan solo las filas que pasan el filtro.
 - Cinco etiquetas, en este orden de prioridad: **contestadas vencidas** (se respondió después del vencimiento), **contestadas** (se respondió a tiempo, o no hay fecha para saberlo), **vencidas**, **contesta** (en gestión, en trámite o sin fecha de notificación) y **vence** (dentro del plazo). Si falta la fecha de respuesta se indica «sin fecha de respuesta».
 - En cada radicador, la tabla muestra el estado (vencida en rojo, por vencer en ámbar, pendiente en azul grisáceo y respondida en azul), el número de factura, la EPS, la fecha de notificación y la de vencimiento, el monto, la causal, los días de plazo y el enlace **Abrir correo** cuando hay un enlace de Gmail.
