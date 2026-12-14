@@ -57,6 +57,9 @@
     document.getElementById("form-filtros").addEventListener("change", function () {
       pintar();
     });
+    document.getElementById("filtro-busqueda").addEventListener("input", function () {
+      pintar();
+    });
     document.getElementById("boton-limpiar").addEventListener("click", limpiarFiltros);
     actualizarAyudas();
     pestanaActiva = leerPestanaHash();
@@ -603,6 +606,18 @@
     if (filtros.eps && fila.eps !== filtros.eps) return false;
     if (filtros.estado && fila.estado !== filtros.estado) return false;
     if (filtros.etiqueta && fila.etiqueta !== filtros.etiqueta) return false;
+    if (filtros.busqueda) {
+      var texto = normalizarTexto([
+        fila.numeroFactura,
+        fila.eps,
+        fila.radicador,
+        fila.causal,
+        fila.descripcionCausal,
+        fila.etiqueta,
+        fila.estadoRespuesta
+      ].join(" "));
+      if (texto.indexOf(filtros.busqueda) === -1) return false;
+    }
     return true;
   }
 
@@ -610,7 +625,8 @@
     return {
       eps: document.getElementById("filtro-eps").value,
       estado: document.getElementById("filtro-estado").value,
-      etiqueta: document.getElementById("filtro-etiqueta").value
+      etiqueta: document.getElementById("filtro-etiqueta").value,
+      busqueda: normalizarTexto(document.getElementById("filtro-busqueda").value)
     };
   }
 
@@ -618,6 +634,7 @@
     document.getElementById("filtro-eps").value = "";
     document.getElementById("filtro-estado").value = "";
     document.getElementById("filtro-etiqueta").value = "";
+    document.getElementById("filtro-busqueda").value = "";
     pintar();
   }
 
@@ -771,7 +788,9 @@
       boton.setAttribute("role", "tab");
       boton.id = "pestana-" + indice;
       boton.setAttribute("aria-controls", "panel-tabla");
-      boton.setAttribute("aria-selected", pestana.id === pestanaActiva ? "true" : "false");
+      var seleccionada = pestana.id === pestanaActiva;
+      boton.setAttribute("aria-selected", seleccionada ? "true" : "false");
+      if (seleccionada) document.getElementById("panel-tabla").setAttribute("aria-labelledby", boton.id);
       boton.tabIndex = pestana.id === pestanaActiva ? 0 : -1;
       boton.dataset.pestana = pestana.id;
       boton.appendChild(document.createTextNode(pestana.nombre + " · " + pestana.cantidad));

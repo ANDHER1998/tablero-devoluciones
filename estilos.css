@@ -306,7 +306,7 @@ h1 {
 
 .rejilla-filtros {
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr)) auto;
+  grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
   gap: 0.75rem 0.8rem;
   align-items: end;
 }
@@ -318,7 +318,8 @@ h1 {
   font-weight: 700;
 }
 
-select {
+select,
+.campo input[type="search"] {
   width: 100%;
   min-height: 44px;
   padding: 0.4rem 0.65rem;
