@@ -1,23 +1,25 @@
 /* Tablero de devoluciones. Colores con contraste suficiente para texto pequeño. */
 
 :root {
-  --tinta: #1c1915;
-  --tinta-suave: #4a453d;
-  --papel: #f3efe8;
-  --blanco: #fffcf7;
-  --linea: #e3dbd0;
-  --bosque: #12382f;
-  --verde: #0f5c38;
-  --verde-claro: #e5f6ec;
-  --ambar-texto: #3d2900;
-  --ambar: #ffe08a;
-  --ambar-claro: #fff6d8;
-  --rojo: #8e1b2c;
-  --rojo-claro: #fdecee;
-  --azul: #1e4d7b;
-  --azul-claro: #e7f0f8;
-  --foco: #0b57d0;
-  --sombra: 0 1px 2px rgba(28, 25, 21, 0.06), 0 8px 24px rgba(28, 25, 21, 0.05);
+  --tinta: #003f63;
+  --tinta-suave: #005b8c;
+  --papel: #f4fafd;
+  --blanco: #ffffff;
+  --linea: #a7ddf3;
+  --bosque: #005b8c;
+  --acento: #00adef;
+  --boton: #0077b6;
+  --pendiente: #5b7083;
+  --pendiente-claro: #e7eef3;
+  --ambar-texto: #3a2a00;
+  --ambar: #f2a900;
+  --ambar-claro: #fff4d0;
+  --rojo: #c62828;
+  --rojo-claro: #fdecec;
+  --azul: #0077b6;
+  --azul-claro: #e6f4fb;
+  --foco: #005b8c;
+  --sombra: 0 1px 2px rgba(0, 63, 99, 0.06), 0 8px 24px rgba(0, 63, 99, 0.05);
 }
 
 *,
@@ -93,7 +95,7 @@ h3 {
 .encabezado {
   background: var(--bosque);
   color: #ffffff;
-  border-top: 4px solid #c6a15b;
+  border-top: 4px solid var(--acento);
 }
 
 .encabezado-interior,
@@ -159,7 +161,7 @@ h1 {
 .subtitulo,
 .ultima-lectura {
   margin-bottom: 0;
-  color: #e7f2ee;
+  color: #e6f4fb;
   font-size: 0.95rem;
 }
 
@@ -188,8 +190,9 @@ h1 {
 }
 
 .boton-actualizar:hover {
-  background: #efe7d6;
-  border-color: #efe7d6;
+  background: var(--boton);
+  border-color: var(--boton);
+  color: #ffffff;
 }
 
 .boton-actualizar:disabled {
@@ -260,7 +263,7 @@ h1 {
 }
 
 .tarjeta-pendiente {
-  background: var(--verde);
+  background: var(--pendiente);
   color: #ffffff;
 }
 
@@ -319,7 +322,7 @@ select {
   width: 100%;
   min-height: 44px;
   padding: 0.4rem 0.65rem;
-  border: 1px solid #c9bfb2;
+  border: 1px solid var(--linea);
   border-radius: 10px;
   background: var(--blanco);
   color: var(--tinta);
@@ -327,14 +330,14 @@ select {
 }
 
 .boton-limpiar {
-  background: var(--bosque);
+  background: var(--boton);
   color: #ffffff;
-  border: 2px solid var(--bosque);
+  border: 2px solid var(--boton);
   white-space: nowrap;
 }
 
 .boton-limpiar:hover {
-  background: #0c2b24;
+  background: #003f63;
 }
 
 .ayuda-filtros {
@@ -384,7 +387,7 @@ select {
 }
 
 .grupo-radicador summary:hover {
-  background: #faf7f2;
+  background: var(--papel);
 }
 
 .nombre-radicador {
@@ -439,9 +442,9 @@ select {
 }
 
 .mini-pendiente {
-  background: var(--verde-claro);
-  color: var(--verde);
-  border-color: #b7e0c8;
+  background: var(--pendiente-claro);
+  color: #2c3e4e;
+  border-color: #c5d0d8;
 }
 
 .resumen-radicador {
@@ -462,9 +465,9 @@ select {
 }
 
 .mini-respondida {
-  background: #e3f6ea;
-  color: #146c43;
-  border-color: #b7e0c8;
+  background: var(--azul-claro);
+  color: #005b8c;
+  border-color: #b9d7ea;
 }
 
 .detalle {
@@ -537,12 +540,12 @@ th {
 }
 
 .estado-pendiente {
-  background: var(--verde);
+  background: var(--pendiente);
   color: #ffffff;
 }
 
 .estado-respondida {
-  background: #146c43;
+  background: var(--azul);
   color: #ffffff;
 }
 
@@ -604,7 +607,7 @@ a.enlace-correo {
 }
 
 .fila-vencida a.enlace-correo {
-  color: #0f3f78;
+  color: #003f63;
 }
 
 .sin-enlace {
@@ -612,7 +615,7 @@ a.enlace-correo {
 }
 
 .pie {
-  background: #ebe4d9;
+  background: #e6f4fb;
   color: var(--tinta);
   border-top: 1px solid var(--linea);
 }

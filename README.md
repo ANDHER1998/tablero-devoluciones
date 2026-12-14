@@ -6,10 +6,10 @@ La página es un sitio estático: HTML, CSS y JavaScript, sin servidor y sin cla
 
 ## Qué muestra
 
-- Tres tarjetas: **Pendientes** (verde), **Por vencer** (amarillo) y **Vencidas** (rojo). Las respondidas no entran en esas tarjetas.
+- Tres tarjetas: **Pendientes** (azul grisáceo), **Por vencer** (ámbar) y **Vencidas** (rojo). Las respondidas no entran en esas tarjetas.
 - Una sección por radicador, con contadores de vencidas, por vencer, pendientes y respondidas, y el **total en pesos** de sus devoluciones. Quien tenga más vencidas aparece primero. Si el radicador está vacío, la sección se llama **Sin asignar**.
 - Filtros combinables por radicador, EPS y estado, y el botón **Limpiar filtros**. Las tarjetas, los conteos y los montos usan solo las filas que pasan el filtro.
-- En cada radicador, la tabla muestra el estado (vencida en rojo, por vencer en ámbar, pendiente en verde y respondida en verde), el número de factura, la EPS, la fecha de notificación y la de vencimiento, el monto, la causal, los días de plazo y el enlace **Abrir correo** cuando hay un enlace de Gmail.
+- En cada radicador, la tabla muestra el estado (vencida en rojo, por vencer en ámbar, pendiente en azul grisáceo y respondida en azul), el número de factura, la EPS, la fecha de notificación y la de vencimiento, el monto, la causal, los días de plazo y el enlace **Abrir correo** cuando hay un enlace de Gmail.
 - Dentro de cada lista el orden es por urgencia: primero las vencidas, después las que están por vencer (por fecha), luego las pendientes y al final las respondidas.
 
 El monto sale de una columna llamada **Monto** o **Valor**, si existe. Si no, se lee del texto de **Observaciones** cuando aparece como `Monto $1.250.000` (punto de miles, formato colombiano). También acepta la palabra `Valor` en ese texto. Si no hay monto, la celda muestra «—». El total del radicador suma solo los montos que sí se pudieron leer. Si Observaciones trae `Fecha de radicación dd/mm/aaaa`, esa fecha se muestra junto a la notificación y al vencimiento.
