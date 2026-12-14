@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Tablero de devoluciones del Hospital San Juan de Dios de Honda E.S.E. Consulta los plazos de respuesta por radicador, EPS y estado.">
+  <meta name="robots" content="noindex, nofollow">
+  <meta name="theme-color" content="#12382f">
+  <title>Tablero de devoluciones · Hospital San Juan de Dios de Honda E.S.E.</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect fill='%2312382f' width='32' height='32' rx='6'/%3E%3Cpath fill='%23ffffff' d='M14 6h4v20h-4zM6 14h20v4H6z'/%3E%3C/svg%3E">
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <a class="saltar" href="#contenido">Saltar al contenido</a>
+
+  <header class="encabezado">
+    <div class="encabezado-interior">
+      <div class="marca">
+        <p class="hospital">
+          <span class="cruz" aria-hidden="true"></span>
+          Hospital San Juan de Dios de Honda E.S.E.
+        </p>
+        <h1>Tablero de devoluciones</h1>
+        <p class="subtitulo">Seguimiento de las respuestas pendientes ante las EPS</p>
+      </div>
+      <div class="acciones-lectura">
+        <button type="button" id="boton-actualizar" class="boton-actualizar">Actualizar</button>
+        <p id="ultima-lectura" class="ultima-lectura">Última lectura: aún no se ha consultado</p>
+      </div>
+    </div>
+  </header>
+
+  <main id="contenido" class="contenido">
+    <p id="aviso-demo" class="aviso aviso-demo" hidden></p>
+
+    <div id="mensaje" class="mensaje" hidden></div>
+
+    <div id="panel-datos" hidden>
+      <section class="seccion-totales" aria-labelledby="titulo-totales">
+        <h2 id="titulo-totales" class="solo-lectores">Totales</h2>
+        <div class="tarjetas">
+          <article class="tarjeta tarjeta-pendiente">
+            <h3 class="tarjeta-etiqueta">Pendientes</h3>
+            <p class="tarjeta-numero" id="total-pendientes">0</p>
+            <p class="tarjeta-ayuda" id="ayuda-pendientes">Plazo holgado o sin fecha</p>
+          </article>
+          <article class="tarjeta tarjeta-por-vencer">
+            <h3 class="tarjeta-etiqueta">Por vencer</h3>
+            <p class="tarjeta-numero" id="total-por-vencer">0</p>
+            <p class="tarjeta-ayuda" id="ayuda-por-vencer">Vencen pronto</p>
+          </article>
+          <article class="tarjeta tarjeta-vencida">
+            <h3 class="tarjeta-etiqueta">Vencidas</h3>
+            <p class="tarjeta-numero" id="total-vencidas">0</p>
+            <p class="tarjeta-ayuda" id="ayuda-vencidas">La fecha ya pasó y siguen sin respuesta</p>
+          </article>
+        </div>
+        <p id="nota-respondidas" class="nota-totales"></p>
+        <p id="fecha-corte" class="fecha-corte"></p>
+      </section>
+
+      <section class="seccion-filtros" aria-labelledby="titulo-filtros">
+        <h2 id="titulo-filtros">Filtros</h2>
+        <form id="form-filtros" class="rejilla-filtros" action="#" method="get">
+          <div class="campo">
+            <label for="filtro-radicador">Radicador</label>
+            <select id="filtro-radicador" name="radicador">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="filtro-eps">EPS</label>
+            <select id="filtro-eps" name="eps">
+              <option value="">Todas</option>
+            </select>
+          </div>
+          <div class="campo">
+            <label for="filtro-estado">Estado</label>
+            <select id="filtro-estado" name="estado">
+              <option value="">Todos</option>
+            </select>
+          </div>
+          <div class="campo campo-boton">
+            <button type="button" id="boton-limpiar" class="boton-limpiar">Limpiar filtros</button>
+          </div>
+        </form>
+        <p id="ayuda-filtros" class="ayuda-filtros">Puede combinar radicador, EPS y estado. Las tarjetas y las secciones muestran solo lo que coincide.</p>
+      </section>
+
+      <section class="seccion-radicadores" aria-labelledby="titulo-radicadores">
+        <div class="cabecera-lista">
+          <h2 id="titulo-radicadores">Por radicador</h2>
+          <p id="resumen-vista" class="resumen-vista" aria-live="polite"></p>
+        </div>
+        <p id="sin-coincidencias" class="mensaje mensaje-vacio" hidden>Ninguna devolución coincide con los filtros.</p>
+        <div id="lista-radicadores"></div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="pie">
+    <div class="pie-interior">
+      <p>Hospital San Juan de Dios de Honda E.S.E. Este tablero solo consulta la hoja: no modifica los datos ni pide contraseña.</p>
+      <p><strong>Aviso:</strong> si la hoja está compartida por enlace y esta página es pública, cualquier persona con la dirección puede ver la información.</p>
+    </div>
+  </footer>
+
+  <noscript>
+    <p class="mensaje mensaje-error">Este tablero necesita JavaScript para leer la hoja y calcular los estados.</p>
+  </noscript>
+
+  <script src="config.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>

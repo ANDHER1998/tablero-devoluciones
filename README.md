@@ -1,1 +1,82 @@
-# tablero-devoluciones
+# Tablero de devoluciones
+
+Tablero del Hospital San Juan de Dios de Honda E.S.E. para ver las devoluciones de facturas, quién las tiene a cargo y cuáles están vencidas, por vencer o todavía pendientes.
+
+La página es un sitio estático: HTML, CSS y JavaScript, sin servidor y sin claves. El navegador descarga la pestaña **Registro** de una hoja de Google Sheets en formato CSV y calcula los estados con la fecha de hoy en Colombia (zona `America/Bogota`).
+
+## Qué muestra
+
+- Tres tarjetas: **Pendientes** (verde), **Por vencer** (amarillo) y **Vencidas** (rojo). Las respondidas no entran en esas tarjetas.
+- Una sección por radicador, con contadores de vencidas, por vencer, pendientes y respondidas. Quien tenga más vencidas aparece primero. Si el radicador está vacío, la sección se llama **Sin asignar**.
+- Filtros combinables por radicador, EPS y estado, y el botón **Limpiar filtros**.
+- El detalle de cada radicador: estado, EPS, número de factura, causal con su descripción, fecha de vencimiento, días restantes o de atraso, y el enlace **Abrir correo** cuando hay un enlace de Gmail.
+- Dentro de cada lista, las vencidas van primero y resaltadas; después el resto se ordena por fecha de vencimiento.
+
+Una fila cuenta como **Respondida** cuando «Estado respuesta» empieza por «Respond» (no importan mayúsculas ni tildes). **Vencida** es una pendiente cuya fecha de vencimiento ya pasó. **Por vencer** es una pendiente que vence hoy o dentro del umbral (por defecto, 5 días calendario). **Pendiente** es el resto, incluidas las que no tienen fecha.
+
+## Cómo compartir la hoja para que se pueda leer
+
+El tablero usa este enlace, sin clave:
+
+`https://docs.google.com/spreadsheets/d/1DDw9QU-tcUjqt8pcQ7F3F75gNp9mec1mwDWcwrLT1GI/gviz/tq?tqx=out:csv&sheet=Registro`
+
+Ese enlace solo responde con los datos cuando la hoja está compartida. Pasos:
+
+1. Abra la hoja de cálculo en Google Sheets.
+2. Pulse **Compartir**.
+3. En **Acceso general**, cambie **Restringido** por **Cualquier persona con el enlace** (en inglés: *Anyone with the link*).
+4. Deje el rol en **Lector** (*Viewer*). No hace falta dar permiso de editor.
+5. Confirme. No hace falta publicar la hoja en la web ni crear una clave de API.
+6. La pestaña debe llamarse exactamente `Registro`. Si le cambia el nombre, actualice `NOMBRE_PESTANA` en `config.js`.
+
+La primera fila de esa pestaña son los encabezados: ID, Fecha notificación, EPS, Número de factura, Envío/Radicado, Causal, Descripción causal, Fecha de vencimiento, Radicador, Estado respuesta, Fecha respuesta, Enlace Gmail y Observaciones. El tablero busca cada columna por el nombre, así que tolera tildes, espacios y un texto extra en el encabezado. Las fechas pueden ir como `dd/mm/aaaa` o como `aaaa-mm-dd`.
+
+Si la hoja no se puede leer, la página lo dice y pide compartirla. Si la hoja está vacía, dice que todavía no hay devoluciones registradas.
+
+## Advertencia
+
+Con la hoja compartida por enlace **y** esta página publicada, **cualquier persona que tenga la dirección de la página puede ver los datos**. El identificador de la hoja queda dentro de `config.js`, que se descarga junto con el sitio. No basta con no difundir el enlace de Google: quien abra el tablero puede leer facturas, EPS, radicadores, observaciones y los enlaces de Gmail.
+
+No hay contraseña. La etiqueta que pide a los buscadores no indexar la página no la oculta de quien tenga el enlace. No publique el sitio si esos datos no deben ser públicos.
+
+## Cómo activar GitHub Pages
+
+Este repositorio se dejó **privado** y **sin** GitHub Pages, a propósito, para revisarlo antes de publicarlo.
+
+En el plan gratuito, GitHub Pages solo publica repositorios **públicos**. Para encenderlo, después de la revisión:
+
+1. En el repositorio, entre a **Settings** → **General** → **Danger zone** → **Change repository visibility** y páselo a **Public**.
+2. Entre a **Settings** → **Pages**.
+3. En **Build and deployment**, elija **Deploy from a branch**.
+4. En **Branch**, elija `main` y la carpeta **`/ (root)`**. Guarde.
+5. Espere a que aparezca la dirección del sitio. Con este repositorio queda en `https://andher1998.github.io/tablero-devoluciones/`.
+6. Pruebe primero `https://andher1998.github.io/tablero-devoluciones/?demo=1` (datos ficticios) y después la misma dirección sin `?demo=1` (la hoja real).
+
+## Cómo cambiar el umbral
+
+El umbral de la tarjeta amarilla está en `config.js`, en `DIAS_POR_VENCER`. El valor por defecto es **5**: una devolución pendiente entra en **Por vencer** si vence hoy o en 5 días calendario o menos. Un día más queda en **Pendiente**.
+
+1. Abra `config.js`.
+2. Cambie el número de `DIAS_POR_VENCER`. Use un entero mayor o igual que 0.
+3. Guarde el cambio en el repositorio. Si Pages ya está activo, GitHub vuelve a publicar solo y el texto de la tarjeta amarilla toma el número nuevo.
+
+En el mismo archivo están el ID de la hoja (`ID_HOJA`) y el nombre de la pestaña (`NOMBRE_PESTANA`).
+
+## Datos de ejemplo
+
+`ejemplo.csv` trae casos ficticios, marcados como ejemplo. No son devoluciones reales.
+
+Para verlos, abra la página con `?demo=1` en la dirección. Sin ese parámetro, la página intenta leer la hoja de Google y no usa el archivo de ejemplo.
+
+Las fechas del archivo están escritas como si hoy fuera el 14/12/2026 (`FECHA_REFERENCIA_EJEMPLO` en `config.js`). En el modo de ejemplo se desplazan para que ese día coincida con hoy en Colombia, y así siempre se vean vencidas, por vencer y pendientes. Si reescribe las fechas del ejemplo, actualice también esa fecha de referencia.
+
+## Archivos
+
+| Archivo | Para qué sirve |
+| --- | --- |
+| `index.html` | La página |
+| `estilos.css` | El aspecto, incluido el celular |
+| `app.js` | Lectura, estados, filtros y tablas |
+| `config.js` | ID de la hoja, pestaña y umbral |
+| `ejemplo.csv` | Datos ficticios para `?demo=1` |
+| `.nojekyll` | Pide a GitHub Pages servir los archivos tal cual |
