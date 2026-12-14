@@ -90,6 +90,25 @@ assert(Calendario.fechaVencimiento(utc(2026, 12, 12), 11 * 60, 3, festivos2026, 
 assert(Calendario.diasHabilesHasta(utc(2026, 12, 14), utc(2026, 12, 17), festivos2026) === 3,
   "De lunes a jueves hay 3 días hábiles");
 
+function etiquetaRespondida(llegada, minutos, respuesta) {
+  if (llegada == null || respuesta == null) return "contestadas";
+  var vencimiento = Calendario.fechaVencimiento(llegada, minutos, 3, festivos2026, corte);
+  return respuesta > vencimiento ? "contestadas vencidas" : "contestadas";
+}
+
+assert(etiquetaRespondida(lunes, 10 * 60, utc(2026, 12, 17)) === "contestadas",
+  "Respuesta el mismo jueves del vencimiento es contestadas");
+assert(etiquetaRespondida(lunes, 10 * 60, utc(2026, 12, 18)) === "contestadas vencidas",
+  "Respuesta el viernes, con llegada el lunes a las 10:00, es contestadas vencidas");
+assert(etiquetaRespondida(lunes, 18 * 60, utc(2026, 12, 18)) === "contestadas",
+  "Llegada el lunes a las 18:00 vence el viernes; responder ese día es contestadas");
+assert(etiquetaRespondida(lunes, 18 * 60, utc(2026, 12, 21)) === "contestadas vencidas",
+  "Responder el lunes siguiente a un corte de las 18:00 es contestadas vencidas");
+assert(etiquetaRespondida(lunes, 10 * 60, null) === "contestadas",
+  "Sin fecha de respuesta queda en contestadas");
+assert(Calendario.diasHabilesHasta(utc(2026, 12, 17), utc(2026, 12, 18), festivos2026) === 1,
+  "Del jueves al viernes hay 1 día hábil de atraso");
+
 if (fallos.length) {
   console.error(fallos.join("\n"));
   process.exit(1);

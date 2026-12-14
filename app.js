@@ -94,7 +94,7 @@
     document.getElementById("ayuda-vencidas").textContent = "Superaron los " + cfg.plazo + " días hábiles";
     var leyenda = document.getElementById("leyenda-plazo");
     if (leyenda) {
-      leyenda.textContent = "Plazo de " + cfg.plazo + " días hábiles desde la llegada del correo. El día de llegada no cuenta: un lunes a las 10:00 vence el jueves; si llega a las " + cfg.horaCorte + " o después, o en sábado, domingo o festivo, se empieza el siguiente día hábil y vence el viernes.";
+      leyenda.textContent = "Plazo de " + cfg.plazo + " días hábiles desde la llegada del correo. El día de llegada no cuenta: un lunes a las 10:00 vence el jueves; si llega a las " + cfg.horaCorte + " o después, o en sábado, domingo o festivo, se empieza el siguiente día hábil y vence el viernes. Si la respuesta es posterior a ese vencimiento, la etiqueta es «contestadas vencidas».";
     }
   }
 
@@ -432,7 +432,7 @@
 
   function textoDias(fila, hoyMarca) {
     var festivos = festivosCercanos(fila.fechaNotificacion || fila.fechaVencimiento || hoyMarca);
-    if (fila.estado === "respondida" && fila.fechaRespuesta != null && fila.fechaVencimiento != null && fila.fechaRespuesta > fila.fechaVencimiento) {
+    if (fila.etiqueta === "contestadas vencidas" && fila.fechaRespuesta != null && fila.fechaVencimiento != null) {
       var tarde = Calendario.diasHabilesHasta(fila.fechaVencimiento, fila.fechaRespuesta, festivos);
       return textoCantidadDias(tarde, "día hábil tarde", "días hábiles tarde");
     }
@@ -445,12 +445,16 @@
     return textoCantidadDias(Calendario.diasHabilesHasta(fila.fechaVencimiento, hoyMarca, festivos), "día hábil de atraso", "días hábiles de atraso");
   }
 
-  var ORDEN_ETIQUETAS = ["vence", "contesta", "vencidas", "contestadas"];
+  var ORDEN_ETIQUETAS = ["vence", "contesta", "vencidas", "contestadas", "contestadas vencidas"];
 
   function asignarEtiqueta(fila) {
     var texto = normalizarTexto(fila.estadoRespuesta);
     var respondida = texto.indexOf("respond") === 0 || texto.indexOf("contest") === 0;
     if (respondida) {
+      var sinFecha = fila.fechaRespuesta == null || fila.fechaNotificacion == null || fila.fechaVencimiento == null;
+      if (!sinFecha && fila.fechaRespuesta > fila.fechaVencimiento) {
+        return { clave: "contestadas vencidas", sinFechaRespuesta: false };
+      }
       return { clave: "contestadas", sinFechaRespuesta: fila.fechaRespuesta == null || fila.fechaNotificacion == null };
     }
     if (fila.estado === "vencida") return { clave: "vencidas", sinFechaRespuesta: false };
