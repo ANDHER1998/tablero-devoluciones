@@ -11,10 +11,13 @@ window.CONFIGURACION = {
   NOMBRE_PESTANA: "Registro",
 
   /*
-   * Días calendario que se suman a la Fecha notificación para obtener
-   * el vencimiento. El valor es 3: si el correo llega el 1, vence el 4.
+   * Días hábiles para contestar, contados después del día de inicio.
+   * El día de llegada no cuenta. Un lunes a las 10:00 vence el jueves.
    */
-  PLAZO_DIAS: 3,
+  PLAZO_DIAS_HABILES: 3,
+
+  /* A partir de esta hora (Colombia) el correo se cuenta al día hábil siguiente. */
+  HORA_CORTE: "17:00",
 
   /* Archivo local que se usa solo cuando la dirección lleva ?demo=1. */
   ARCHIVO_EJEMPLO: "ejemplo.csv",

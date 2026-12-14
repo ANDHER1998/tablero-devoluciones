@@ -15,7 +15,7 @@ La página es un sitio estático: HTML, CSS y JavaScript, sin servidor y sin cla
 
 El monto sale de una columna llamada **Monto** o **Valor**, si existe. Si no, se lee del texto de **Observaciones** cuando aparece como `Monto $1.250.000` (punto de miles, formato colombiano). También acepta la palabra `Valor` en ese texto. Si no hay monto, la celda muestra «—». El total del radicador suma solo los montos que sí se pudieron leer. Si Observaciones trae `Fecha de radicación dd/mm/aaaa`, esa fecha se muestra junto a la notificación y al vencimiento.
 
-Una fila cuenta como **Respondida** cuando «Estado respuesta» empieza por «Respond» (no importan mayúsculas ni tildes). El plazo de las demás es de **3 días calendario** desde la **Fecha notificación** (la llegada del correo). El vencimiento es esa fecha más `PLAZO_DIAS`. No se usa la fecha de radicación ni la columna «Fecha de vencimiento» de la hoja. **Por vencer** es cuando hoy es anterior o igual al vencimiento. **Vencida** es cuando hoy ya lo superó. Sin fecha de notificación el estado es **Pendiente (sin fecha)**.
+Una fila cuenta como **Respondida** cuando «Estado respuesta» empieza por «Respond» (no importan mayúsculas ni tildes). El plazo de las demás es de **3 días hábiles** desde la **Fecha notificación** (la llegada del correo), no desde la fecha de radicación ni desde la columna «Fecha de vencimiento». El día de llegada no cuenta. Si ese día es hábil y el correo llegó antes de las 17:00, el vencimiento es el tercer día hábil siguiente: un lunes a las 10:00 vence el jueves. Si llega a las 17:00 o después, o en sábado, domingo o festivo, el conteo empieza el siguiente día hábil: un lunes a las 6:00 p. m. vence el viernes. Sin fecha de notificación el estado es **Pendiente (sin fecha)**. **Por vencer** es cuando hoy es anterior o igual al vencimiento. **Vencida** es cuando hoy ya lo superó.
 
 ## Cómo compartir la hoja para que se pueda leer
 
@@ -57,9 +57,14 @@ En el plan gratuito, GitHub Pages solo publica repositorios **públicos**. Para 
 
 ## Cómo cambiar el plazo
 
-En `config.js`, `PLAZO_DIAS` es el número de días calendario que se suman a la fecha de notificación. El valor es **3**: un correo del 1 vence el 4. Hoy igual al vencimiento sigue en **Por vencer**. El día siguiente pasa a **Vencida**.
+En `config.js`:
 
-Sábados, domingos y festivos cuentan igual que cualquier otro día. La hora del correo no cambia el vencimiento.
+- `PLAZO_DIAS_HABILES` es **3**. Esos días se cuentan después del día de inicio; el día de llegada no es el día 1.
+- `HORA_CORTE` es **17:00**, hora de Colombia. Sin hora en la hoja se asume que el correo llegó antes de esa hora.
+
+El día de inicio es el de la llegada si es hábil y anterior al corte. Si no, es el siguiente día hábil. No cuentan sábados, domingos ni festivos. Los festivos se calculan para cualquier año: los fijos (1 de enero, 1 de mayo, 20 de julio, 7 de agosto, 8 y 25 de diciembre), los que la Ley Emiliani pasa al lunes siguiente (Reyes, San José, San Pedro y San Pablo, Asunción, Día de la Raza, Todos los Santos e Independencia de Cartagena) y los de Pascua (Jueves y Viernes Santo se quedan en su día; Ascensión, Corpus Christi y Sagrado Corazón pasan al lunes).
+
+La hora se lee de «Fecha notificación» (`dd/mm/aaaa hh:mm`, `dd/mm/aaaa h:mm a. m./p. m.` o `aaaa-mm-dd hh:mm`) o de una columna opcional «Hora llegada».
 
 ## Datos de ejemplo
 
@@ -76,8 +81,8 @@ Las fechas del archivo están escritas como si hoy fuera el 14/12/2026 (`FECHA_R
 | `index.html` | La página |
 | `estilos.css` | El aspecto, incluido el celular |
 | `app.js` | Lectura, estados, filtros y tablas |
-| `calendario.js` | Festivos de Colombia. El plazo del tablero no los usa: suma días calendario. |
-| `pruebas-calendario.js` | Pruebas de esos festivos |
+| `calendario.js` | Días hábiles, festivos de Colombia y corte de las 5:00 p. m. |
+| `pruebas-calendario.js` | Pruebas de festivos 2026 y 2027 y del corte horario |
 | `config.js` | ID de la hoja, pestaña y umbral |
 | `ejemplo.csv` | Datos ficticios para `?demo=1` |
 | `.nojekyll` | Pide a GitHub Pages servir los archivos tal cual |

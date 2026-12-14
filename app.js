@@ -74,7 +74,8 @@
     return {
       idHoja: String(cfg.ID_HOJA || "").trim(),
       pestana: String(cfg.NOMBRE_PESTANA || "Registro").trim() || "Registro",
-      plazo: numeroPlazo(cfg.PLAZO_DIAS),
+      plazo: numeroPlazo(cfg.PLAZO_DIAS_HABILES),
+      horaCorte: String(cfg.HORA_CORTE || "17:00").trim() || "17:00",
       archivoEjemplo: String(cfg.ARCHIVO_EJEMPLO || "ejemplo.csv").trim() || "ejemplo.csv",
       fechaReferencia: String(cfg.FECHA_REFERENCIA_EJEMPLO || "").trim()
     };
@@ -89,11 +90,11 @@
   function actualizarAyudas() {
     var cfg = configuracion();
     document.getElementById("ayuda-pendientes").textContent = "Sin fecha de notificación";
-    document.getElementById("ayuda-por-vencer").textContent = "Dentro de los " + cfg.plazo + " días calendario";
-    document.getElementById("ayuda-vencidas").textContent = "Superaron los " + cfg.plazo + " días calendario";
+    document.getElementById("ayuda-por-vencer").textContent = "Dentro de los " + cfg.plazo + " días hábiles";
+    document.getElementById("ayuda-vencidas").textContent = "Superaron los " + cfg.plazo + " días hábiles";
     var leyenda = document.getElementById("leyenda-plazo");
     if (leyenda) {
-      leyenda.textContent = "El vencimiento es la fecha de notificación más " + cfg.plazo + " días calendario. Por vencer incluye el día del vencimiento. Sin fecha de notificación queda como Pendiente (sin fecha). No se usa la fecha de radicación ni la columna Fecha de vencimiento de la hoja.";
+      leyenda.textContent = "Plazo de " + cfg.plazo + " días hábiles desde la llegada del correo. El día de llegada no cuenta: un lunes a las 10:00 vence el jueves; si llega a las " + cfg.horaCorte + " o después, o en sábado, domingo o festivo, se empieza el siguiente día hábil y vence el viernes.";
     }
   }
 
@@ -393,20 +394,36 @@
   /*
    * Respondida: "Estado respuesta" empieza por "Respond".
    * Sin fecha de notificación: Pendiente (sin fecha).
-   * Vencimiento = notificación + PLAZO_DIAS calendario.
+   * El vencimiento es el tercer día hábil después del día de inicio.
    * Por vencer si hoy es anterior o igual a ese día; vencida si ya pasó.
    */
   function clasificar(estadoRespuesta, fechaNotificacion, minutos, hoyMarca) {
     if (normalizarTexto(estadoRespuesta).indexOf("respond") === 0) return "respondida";
     if (fechaNotificacion == null) return "sin-fecha";
-    var vencimiento = vencimientoCalculado(fechaNotificacion);
+    var vencimiento = vencimientoCalculado(fechaNotificacion, minutos);
     if (hoyMarca > vencimiento) return "vencida";
     return "por-vencer";
   }
 
-  /* Vencimiento = fecha de notificación + PLAZO_DIAS, en días calendario. */
-  function vencimientoCalculado(fechaNotificacion) {
-    return fechaNotificacion + configuracion().plazo * 86400000;
+  function festivosCercanos(fecha) {
+    var anio = new Date(fecha || fechaHoyBogota()).getUTCFullYear();
+    var conjunto = {};
+    [anio - 1, anio, anio + 1].forEach(function (valor) {
+      var festivos = Calendario.festivosDe(valor);
+      Object.keys(festivos).forEach(function (clave) { conjunto[clave] = true; });
+    });
+    return conjunto;
+  }
+
+  function vencimientoCalculado(fechaNotificacion, minutos) {
+    var cfg = configuracion();
+    return Calendario.fechaVencimiento(
+      fechaNotificacion,
+      minutos,
+      cfg.plazo,
+      festivosCercanos(fechaNotificacion),
+      Calendario.minutosCorte(cfg.horaCorte)
+    );
   }
 
   function textoCantidadDias(cantidad, singular, plural) {
@@ -414,17 +431,18 @@
   }
 
   function textoDias(fila, hoyMarca) {
+    var festivos = festivosCercanos(fila.fechaNotificacion || fila.fechaVencimiento || hoyMarca);
     if (fila.etiqueta === "contestadas vencidas" && fila.fechaRespuesta != null && fila.fechaVencimiento != null) {
-      var tarde = diasEntre(fila.fechaVencimiento, fila.fechaRespuesta);
-      return textoCantidadDias(tarde, "día de atraso", "días de atraso");
+      var tarde = Calendario.diasHabilesHasta(fila.fechaVencimiento, fila.fechaRespuesta, festivos);
+      return textoCantidadDias(tarde, "día hábil tarde", "días hábiles tarde");
     }
     if (fila.estado === "respondida") return fila.sinFechaRespuesta ? "Sin fecha de respuesta" : "A tiempo";
     if (fila.estado === "sin-fecha" || fila.fechaVencimiento == null) return "Sin fecha";
     if (hoyMarca === fila.fechaVencimiento) return "Vence hoy";
     if (hoyMarca < fila.fechaVencimiento) {
-      return textoCantidadDias(diasEntre(hoyMarca, fila.fechaVencimiento), "día restante", "días restantes");
+      return textoCantidadDias(Calendario.diasHabilesHasta(hoyMarca, fila.fechaVencimiento, festivos), "día hábil restante", "días hábiles restantes");
     }
-    return textoCantidadDias(diasEntre(fila.fechaVencimiento, hoyMarca), "día de atraso", "días de atraso");
+    return textoCantidadDias(Calendario.diasHabilesHasta(fila.fechaVencimiento, hoyMarca, festivos), "día hábil de atraso", "días hábiles de atraso");
   }
 
   var ORDEN_ETIQUETAS = ["vence", "contesta", "vencidas", "contestadas", "contestadas vencidas"];
@@ -875,7 +893,7 @@
       ["Fecha", ""],
       ["Monto", "col-monto"],
       ["Causal", ""],
-      ["Días restantes o de atraso", ""],
+      ["Días hábiles", ""],
       ["Correo", ""]
     ].forEach(function (columna) {
       var th = document.createElement("th");
@@ -913,7 +931,7 @@
     tr.appendChild(celdaFecha(fila));
     tr.appendChild(celdaTexto("Monto", fila.montoTexto, "col-monto"));
     tr.appendChild(celdaCausal(fila));
-    tr.appendChild(celdaTexto("Días restantes o de atraso", fila.diasTexto, "col-dias"));
+    tr.appendChild(celdaTexto("Días hábiles", fila.diasTexto, "col-dias"));
     var correo = celdaCorreo(fila);
     correo.classList.add("col-correo");
     tr.appendChild(correo);

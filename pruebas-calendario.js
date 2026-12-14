@@ -37,6 +37,29 @@ var esperados2026 = [
 assert(JSON.stringify(Calendario.listarFestivos(2026)) === JSON.stringify(esperados2026),
   "Festivos 2026: " + Calendario.listarFestivos(2026).join(", "));
 
+var esperados2027 = [
+  "2027-01-01",
+  "2027-01-11",
+  "2027-03-22",
+  "2027-03-25",
+  "2027-03-26",
+  "2027-05-01",
+  "2027-05-10",
+  "2027-05-31",
+  "2027-06-07",
+  "2027-07-05",
+  "2027-07-20",
+  "2027-08-07",
+  "2027-08-16",
+  "2027-10-18",
+  "2027-11-01",
+  "2027-11-15",
+  "2027-12-08",
+  "2027-12-25"
+];
+assert(JSON.stringify(Calendario.listarFestivos(2027)) === JSON.stringify(esperados2027),
+  "Festivos 2027: " + Calendario.listarFestivos(2027).join(", "));
+
 var festivos2027 = Calendario.festivosDe(2027);
 function utc(anio, mes, dia) { return Calendario.fechaUTC(anio, mes, dia); }
 function dow(fecha) { return new Date(fecha).getUTCDay(); }
