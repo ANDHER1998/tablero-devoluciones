@@ -441,7 +441,8 @@ select {
   border-color: #edd48a;
 }
 
-.mini-pendiente {
+.mini-pendiente,
+.mini-sin-fecha {
   background: var(--pendiente-claro);
   color: #2c3e4e;
   border-color: #c5d0d8;
@@ -539,7 +540,8 @@ th {
   color: var(--ambar-texto);
 }
 
-.estado-pendiente {
+.estado-pendiente,
+.estado-sin-fecha {
   background: var(--pendiente);
   color: #ffffff;
 }

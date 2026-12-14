@@ -11,11 +11,13 @@ window.CONFIGURACION = {
   NOMBRE_PESTANA: "Registro",
 
   /*
-   * Días calendario, contados desde hoy en Colombia, para la tarjeta
-   * amarilla. Una devolución pendiente entra en "Por vencer" si vence
-   * hoy o en este número de días o menos. El valor por defecto es 5.
+   * Días hábiles para contestar, contados después del día de inicio.
+   * El día de llegada no cuenta. El valor es 3.
    */
-  DIAS_POR_VENCER: 5,
+  PLAZO_DIAS_HABILES: 3,
+
+  /* Hora de Colombia a partir de la cual el correo se cuenta al día hábil siguiente. */
+  HORA_CORTE: "17:00",
 
   /* Archivo local que se usa solo cuando la dirección lleva ?demo=1. */
   ARCHIVO_EJEMPLO: "ejemplo.csv",

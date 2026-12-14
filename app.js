@@ -9,11 +9,11 @@
   var ETIQUETA_ESTADO = {
     vencida: "Vencida",
     "por-vencer": "Por vencer",
-    pendiente: "Pendiente",
+    "sin-fecha": "Pendiente (sin fecha)",
     respondida: "Respondida"
   };
 
-  var ORDEN_ESTADOS = ["vencida", "por-vencer", "pendiente", "respondida"];
+  var ORDEN_ESTADOS = ["vencida", "por-vencer", "sin-fecha", "respondida"];
 
   var ALIAS_COLUMNAS = [
     ["descripcionCausal", ["descripcion causal", "descripcion de la causal", "detalle causal"]],
@@ -27,6 +27,7 @@
     ["observaciones", ["observaciones", "observacion"]],
     ["monto", ["monto"]],
     ["valor", ["valor"]],
+    ["horaLlegada", ["hora llegada", "hora de llegada"]],
     ["radicador", ["radicador", "responsable"]],
     ["causal", ["causal"]],
     ["eps", ["eps"]],
@@ -65,31 +66,27 @@
     return {
       idHoja: String(cfg.ID_HOJA || "").trim(),
       pestana: String(cfg.NOMBRE_PESTANA || "Registro").trim() || "Registro",
-      diasPorVencer: numeroUmbral(cfg.DIAS_POR_VENCER),
+      plazo: numeroPlazo(cfg.PLAZO_DIAS_HABILES),
+      horaCorte: String(cfg.HORA_CORTE || "17:00").trim() || "17:00",
       archivoEjemplo: String(cfg.ARCHIVO_EJEMPLO || "ejemplo.csv").trim() || "ejemplo.csv",
       fechaReferencia: String(cfg.FECHA_REFERENCIA_EJEMPLO || "").trim()
     };
   }
 
-  function numeroUmbral(valor) {
+  function numeroPlazo(valor) {
     var n = Number(valor);
-    if (!isFinite(n) || n < 0) return 5;
+    if (!isFinite(n) || n < 1) return 3;
     return Math.floor(n);
   }
 
   function actualizarAyudas() {
-    var dias = configuracion().diasPorVencer;
-    var ayudaPendientes = document.getElementById("ayuda-pendientes");
-    var ayudaPorVencer = document.getElementById("ayuda-por-vencer");
-    if (dias === 0) {
-      ayudaPendientes.textContent = "Siguen abiertas y no vencen hoy";
-      ayudaPorVencer.textContent = "Vencen hoy";
-    } else if (dias === 1) {
-      ayudaPendientes.textContent = "Plazo mayor a 1 día, o sin fecha";
-      ayudaPorVencer.textContent = "Vencen hoy o mañana";
-    } else {
-      ayudaPendientes.textContent = "Plazo mayor a " + dias + " días, o sin fecha";
-      ayudaPorVencer.textContent = "Vencen hoy o en los próximos " + dias + " días";
+    var cfg = configuracion();
+    document.getElementById("ayuda-pendientes").textContent = "Sin fecha de notificación";
+    document.getElementById("ayuda-por-vencer").textContent = "Dentro de los " + cfg.plazo + " días hábiles";
+    document.getElementById("ayuda-vencidas").textContent = "Superaron los " + cfg.plazo + " días hábiles";
+    var leyenda = document.getElementById("leyenda-plazo");
+    if (leyenda) {
+      leyenda.textContent = "Plazo de " + cfg.plazo + " días hábiles desde la llegada del correo (Fecha notificación). El día de llegada no cuenta. Si llega a las " + cfg.horaCorte + " o después, o en sábado, domingo o festivo de Colombia, el conteo empieza el siguiente día hábil.";
     }
   }
 
@@ -304,6 +301,49 @@
     return null;
   }
 
+  function parsearHora(texto) {
+    var coincidencia = String(texto || "").trim().match(/^(\d{1,2}):(\d{2})(?:\s*(a\.?\s*m\.?|p\.?\s*m\.?))?$/i);
+    if (!coincidencia) return null;
+    var hora = Number(coincidencia[1]);
+    var minutos = Number(coincidencia[2]);
+    var meridiano = (coincidencia[3] || "").toLowerCase().replace(/\./g, "").replace(/\s/g, "");
+    if (meridiano === "pm" && hora < 12) hora += 12;
+    if (meridiano === "am" && hora === 12) hora = 0;
+    if (hora > 23 || minutos > 59) return null;
+    return hora * 60 + minutos;
+  }
+
+  function parsearMomento(valor) {
+    var texto = String(valor || "").trim();
+    if (!texto) return null;
+    var diaMes = texto.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})(?:[ T](\d{1,2}):(\d{2})(?:\s*(a\.?\s*m\.?|p\.?\s*m\.?))?)?$/i);
+    if (diaMes) {
+      var fecha = fechaCalendario(Number(diaMes[3]), Number(diaMes[2]), Number(diaMes[1]));
+      if (fecha == null) return null;
+      var minutos = diaMes[4] == null ? null : parsearHora(diaMes[4] + ":" + diaMes[5] + (diaMes[6] ? " " + diaMes[6] : ""));
+      return { fecha: fecha, minutos: minutos };
+    }
+    var anioMes = texto.match(/^(\d{4})[\/\-](\d{1,2})[\/\-](\d{1,2})(?:[ T](\d{1,2}):(\d{2})(?::\d{2})?)?/);
+    if (anioMes) {
+      var fechaIso = fechaCalendario(Number(anioMes[1]), Number(anioMes[2]), Number(anioMes[3]));
+      if (fechaIso == null) return null;
+      var minutosIso = anioMes[4] == null ? null : parsearHora(anioMes[4] + ":" + anioMes[5]);
+      return { fecha: fechaIso, minutos: minutosIso };
+    }
+    return null;
+  }
+
+  function formatearLlegada(fila) {
+    var texto = formatearFecha(fila.fechaNotificacion);
+    if (fila.minutosLlegada == null) return texto;
+    var hora = Math.floor(fila.minutosLlegada / 60);
+    var minutos = fila.minutosLlegada % 60;
+    var sufijo = hora >= 12 ? "p. m." : "a. m.";
+    var hora12 = hora % 12;
+    if (hora12 === 0) hora12 = 12;
+    return texto + ", " + hora12 + ":" + String(minutos).padStart(2, "0") + " " + sufijo;
+  }
+
   function fechaCalendario(anio, mes, dia) {
     if (mes < 1 || mes > 12 || dia < 1 || dia > 31) return null;
     var marca = Date.UTC(anio, mes - 1, dia);
@@ -350,26 +390,46 @@
    * Por vencer: pendiente y vence hoy o dentro del umbral, inclusive.
    * Pendiente: el resto, también las que no tienen fecha.
    */
-  function clasificar(estadoRespuesta, fechaVencimiento, hoyMarca, umbral) {
+  function clasificar(estadoRespuesta, fechaNotificacion, minutos, hoyMarca) {
     if (normalizarTexto(estadoRespuesta).indexOf("respond") === 0) return "respondida";
-    if (fechaVencimiento == null) return "pendiente";
-    var dias = diasEntre(hoyMarca, fechaVencimiento);
-    if (dias < 0) return "vencida";
-    if (dias <= umbral) return "por-vencer";
-    return "pendiente";
+    if (fechaNotificacion == null) return "sin-fecha";
+    var vencimiento = vencimientoCalculado(fechaNotificacion, minutos);
+    if (hoyMarca > vencimiento) return "vencida";
+    return "por-vencer";
   }
 
-  function textoDias(estado, fechaVencimiento, hoyMarca) {
+  function festivosCercanos(fecha) {
+    var anio = new Date(fecha || fechaHoyBogota()).getUTCFullYear();
+    var conjunto = {};
+    [anio - 1, anio, anio + 1].forEach(function (valor) {
+      var festivos = Calendario.festivosDe(valor);
+      Object.keys(festivos).forEach(function (clave) { conjunto[clave] = true; });
+    });
+    return conjunto;
+  }
+
+  function vencimientoCalculado(fechaNotificacion, minutos) {
+    var cfg = configuracion();
+    return Calendario.fechaVencimiento(
+      fechaNotificacion,
+      minutos,
+      cfg.plazo,
+      festivosCercanos(fechaNotificacion),
+      Calendario.minutosCorte(cfg.horaCorte)
+    );
+  }
+
+  function textoDias(estado, fechaNotificacion, vencimiento, hoyMarca) {
     if (estado === "respondida") return "No aplica";
-    if (fechaVencimiento == null) return "Sin fecha";
-    var dias = diasEntre(hoyMarca, fechaVencimiento);
-    if (dias < 0) {
-      var atraso = Math.abs(dias);
-      return atraso === 1 ? "1 día de atraso" : atraso + " días de atraso";
+    if (estado === "sin-fecha" || vencimiento == null) return "Sin fecha";
+    var festivos = festivosCercanos(fechaNotificacion || hoyMarca);
+    if (hoyMarca === vencimiento) return "Vence hoy";
+    if (hoyMarca < vencimiento) {
+      var restantes = Calendario.diasHabilesHasta(hoyMarca, vencimiento, festivos);
+      return restantes === 1 ? "1 día hábil restante" : restantes + " días hábiles restantes";
     }
-    if (dias === 0) return "Vence hoy";
-    if (dias === 1) return "1 día restante";
-    return dias + " días restantes";
+    var atraso = Calendario.diasHabilesHasta(vencimiento, hoyMarca, festivos);
+    return atraso === 1 ? "1 día hábil de atraso" : atraso + " días hábiles de atraso";
   }
 
   function formatearFecha(marca) {
@@ -405,18 +465,20 @@
     var mapa = mapearEncabezados(tabla[0]);
     if (!columnaReconocida(mapa)) return null;
     var delta = esDemo ? deltaDemo(cfg, hoy) : 0;
-    var umbral = cfg.diasPorVencer;
     var resultado = [];
     for (var i = 1; i < tabla.length; i++) {
       var celdas = tabla[i];
       var radicador = valorCelda(celdas, mapa.radicador);
       var eps = valorCelda(celdas, mapa.eps);
       var observaciones = valorCelda(celdas, mapa.observaciones);
-      var fechaVencimiento = moverFecha(parsearFecha(valorCelda(celdas, mapa.fechaVencimiento)), delta);
-      var fechaNotificacion = moverFecha(parsearFecha(valorCelda(celdas, mapa.fechaNotificacion)), delta);
+      var momento = parsearMomento(valorCelda(celdas, mapa.fechaNotificacion));
+      var fechaNotificacion = momento ? moverFecha(momento.fecha, delta) : null;
+      var minutos = momento ? momento.minutos : null;
+      if (minutos == null && mapa.horaLlegada != null) minutos = parsearHora(valorCelda(celdas, mapa.horaLlegada));
       var fechaRadicacion = moverFecha(extraerFechaRadicacion(observaciones), delta);
       var estadoRespuesta = valorCelda(celdas, mapa.estadoRespuesta);
-      var estado = clasificar(estadoRespuesta, fechaVencimiento, hoy, umbral);
+      var vencimiento = fechaNotificacion == null ? null : vencimientoCalculado(fechaNotificacion, minutos);
+      var estado = clasificar(estadoRespuesta, fechaNotificacion, minutos, hoy);
       var monto = null;
       if (mapa.monto != null) monto = interpretarMonto(valorCelda(celdas, mapa.monto));
       if (monto == null && mapa.valor != null) monto = interpretarMonto(valorCelda(celdas, mapa.valor));
@@ -429,12 +491,13 @@
         descripcionCausal: valorCelda(celdas, mapa.descripcionCausal),
         observaciones: observaciones,
         fechaNotificacion: fechaNotificacion,
-        fechaVencimiento: fechaVencimiento,
+        minutosLlegada: minutos,
+        fechaVencimiento: vencimiento,
         fechaRadicacion: fechaRadicacion,
-        fechaTexto: formatearFecha(fechaVencimiento),
+        fechaTexto: formatearFecha(vencimiento),
         radicador: radicador || "Sin asignar",
         estado: estado,
-        diasTexto: textoDias(estado, fechaVencimiento, hoy),
+        diasTexto: textoDias(estado, fechaNotificacion, vencimiento, hoy),
         monto: monto,
         montoTexto: formatearPesos(monto),
         enlace: enlaceSeguro(valorCelda(celdas, mapa.enlaceGmail))
@@ -452,7 +515,7 @@
    * las respondidas. Dentro de cada grupo, la fecha de vencimiento más
    * próxima (o la más atrasada) va primero.
    */
-  var ORDEN_URGENCIA = { vencida: 0, "por-vencer": 1, pendiente: 2, respondida: 3 };
+  var ORDEN_URGENCIA = { vencida: 0, "por-vencer": 1, "sin-fecha": 2, respondida: 3 };
 
   function compararDetalle(a, b) {
     var grupoA = ORDEN_URGENCIA[a.estado] == null ? 9 : ORDEN_URGENCIA[a.estado];
@@ -468,7 +531,7 @@
   }
 
   function contar(lista) {
-    var conteo = { vencida: 0, "por-vencer": 0, pendiente: 0, respondida: 0 };
+    var conteo = { vencida: 0, "por-vencer": 0, "sin-fecha": 0, respondida: 0 };
     lista.forEach(function (fila) {
       if (conteo[fila.estado] != null) conteo[fila.estado] += 1;
     });
@@ -492,7 +555,7 @@
     secciones.sort(function (a, b) {
       if (b.conteo.vencida !== a.conteo.vencida) return b.conteo.vencida - a.conteo.vencida;
       if (b.conteo["por-vencer"] !== a.conteo["por-vencer"]) return b.conteo["por-vencer"] - a.conteo["por-vencer"];
-      if (b.conteo.pendiente !== a.conteo.pendiente) return b.conteo.pendiente - a.conteo.pendiente;
+      if (b.conteo["sin-fecha"] !== a.conteo["sin-fecha"]) return b.conteo["sin-fecha"] - a.conteo["sin-fecha"];
       return a.nombre.localeCompare(b.nombre, "es");
     });
     return secciones;
@@ -573,7 +636,7 @@
     var filtros = leerFiltros();
     var visibles = filas.filter(function (fila) { return pasaFiltros(fila, filtros); });
     var conteo = contar(visibles);
-    document.getElementById("total-pendientes").textContent = String(conteo.pendiente);
+    document.getElementById("total-pendientes").textContent = String(conteo["sin-fecha"]);
     document.getElementById("total-por-vencer").textContent = String(conteo["por-vencer"]);
     document.getElementById("total-vencidas").textContent = String(conteo.vencida);
     document.getElementById("nota-respondidas").textContent =
@@ -632,7 +695,7 @@
     [
       ["vencida", "mini-vencida", textoCuenta(seccion.conteo.vencida, "vencida", "vencidas")],
       ["por-vencer", "mini-por-vencer", textoCuenta(seccion.conteo["por-vencer"], "por vencer", "por vencer")],
-      ["pendiente", "mini-pendiente", textoCuenta(seccion.conteo.pendiente, "pendiente", "pendientes")],
+      ["sin-fecha", "mini-sin-fecha", textoCuenta(seccion.conteo["sin-fecha"], "sin fecha", "sin fecha")],
       ["respondida", "mini-respondida", textoCuenta(seccion.conteo.respondida, "respondida", "respondidas")]
     ].forEach(function (item) {
       var li = document.createElement("li");
@@ -679,7 +742,7 @@
       ["Fecha", ""],
       ["Monto", "col-monto"],
       ["Causal", ""],
-      ["Días restantes o de atraso", ""],
+      ["Días hábiles", ""],
       ["Correo", ""]
     ].forEach(function (columna) {
       var th = document.createElement("th");
@@ -716,7 +779,7 @@
     tr.appendChild(celdaFecha(fila));
     tr.appendChild(celdaTexto("Monto", fila.montoTexto, "col-monto"));
     tr.appendChild(celdaCausal(fila));
-    tr.appendChild(celdaTexto("Días restantes o de atraso", fila.diasTexto, "col-dias"));
+    tr.appendChild(celdaTexto("Días hábiles", fila.diasTexto, "col-dias"));
     var correo = celdaCorreo(fila);
     correo.classList.add("col-correo");
     tr.appendChild(correo);
@@ -738,7 +801,7 @@
     td.dataset.etiqueta = "Fecha";
     td.className = "col-fechas";
     var lineas = [];
-    if (fila.fechaNotificacion != null) lineas.push(["Notificación", formatearFecha(fila.fechaNotificacion)]);
+    if (fila.fechaNotificacion != null) lineas.push(["Notificación", formatearLlegada(fila)]);
     if (fila.fechaVencimiento != null) lineas.push(["Vencimiento", formatearFecha(fila.fechaVencimiento)]);
     if (fila.fechaRadicacion != null) lineas.push(["Radicación", formatearFecha(fila.fechaRadicacion)]);
     if (!lineas.length) {
