@@ -15,7 +15,7 @@ La página es un sitio estático: HTML, CSS y JavaScript, sin servidor y sin cla
 
 El monto sale de una columna llamada **Monto** o **Valor**, si existe. Si no, se lee del texto de **Observaciones** cuando aparece como `Monto $1.250.000` (punto de miles, formato colombiano). También acepta la palabra `Valor` en ese texto. Si no hay monto, la celda muestra «—». El total del radicador suma solo los montos que sí se pudieron leer. Si Observaciones trae `Fecha de radicación dd/mm/aaaa`, esa fecha se muestra junto a la notificación y al vencimiento.
 
-Una fila cuenta como **Respondida** cuando «Estado respuesta» empieza por «Respond» (no importan mayúsculas ni tildes). El plazo de las demás es de **3 días hábiles** contados desde la **Fecha notificación** (la llegada del correo), no desde la fecha de radicación ni desde la columna «Fecha de vencimiento». El día de llegada no cuenta: el vencimiento es el tercer día hábil siguiente. Si el correo llega a las 17:00 o después, o en sábado, domingo o festivo, el conteo empieza el siguiente día hábil. Sin fecha de notificación el estado es **Pendiente (sin fecha)**. **Por vencer** es hoy o antes del vencimiento. **Vencida** es cuando ese plazo ya pasó.
+Una fila cuenta como **Respondida** cuando «Estado respuesta» empieza por «Respond» (no importan mayúsculas ni tildes). El plazo de las demás es de **3 días calendario** desde la **Fecha notificación** (la llegada del correo). El vencimiento es esa fecha más `PLAZO_DIAS`. No se usa la fecha de radicación ni la columna «Fecha de vencimiento» de la hoja. **Por vencer** es cuando hoy es anterior o igual al vencimiento. **Vencida** es cuando hoy ya lo superó. Sin fecha de notificación el estado es **Pendiente (sin fecha)**.
 
 ## Cómo compartir la hoja para que se pueda leer
 
@@ -57,14 +57,9 @@ En el plan gratuito, GitHub Pages solo publica repositorios **públicos**. Para 
 
 ## Cómo cambiar el plazo
 
-En `config.js`:
+En `config.js`, `PLAZO_DIAS` es el número de días calendario que se suman a la fecha de notificación. El valor es **3**: un correo del 1 vence el 4. Hoy igual al vencimiento sigue en **Por vencer**. El día siguiente pasa a **Vencida**.
 
-- `PLAZO_DIAS_HABILES` es el número de días hábiles para contestar. El valor es **3**. El día de llegada no entra en la cuenta.
-- `HORA_CORTE` es la hora de Colombia, en formato `hh:mm`. El valor es **17:00**. A partir de esa hora el correo se toma como llegado el siguiente día hábil.
-
-Los festivos se calculan para cualquier año: los fijos, los que la Ley Emiliani pasa al lunes siguiente, y los que dependen de Pascua (Jueves y Viernes Santo no se mueven; Ascensión, Corpus Christi y Sagrado Corazón sí pasan al lunes). No se usan sábados ni domingos.
-
-Ejemplo: un correo que llega el lunes a las 10:00 vence el jueves. Si llega el lunes a las 6:00 p. m., el conteo empieza el martes y vence el viernes.
+Sábados, domingos y festivos cuentan igual que cualquier otro día. La hora del correo no cambia el vencimiento.
 
 ## Datos de ejemplo
 
@@ -81,8 +76,8 @@ Las fechas del archivo están escritas como si hoy fuera el 14/12/2026 (`FECHA_R
 | `index.html` | La página |
 | `estilos.css` | El aspecto, incluido el celular |
 | `app.js` | Lectura, estados, filtros y tablas |
-| `calendario.js` | Días hábiles, festivos de Colombia y corte de las 5:00 p. m. |
-| `pruebas-calendario.js` | Pruebas de festivos y del corte horario |
+| `calendario.js` | Festivos de Colombia. El plazo del tablero no los usa: suma días calendario. |
+| `pruebas-calendario.js` | Pruebas de esos festivos |
 | `config.js` | ID de la hoja, pestaña y umbral |
 | `ejemplo.csv` | Datos ficticios para `?demo=1` |
 | `.nojekyll` | Pide a GitHub Pages servir los archivos tal cual |

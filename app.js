@@ -74,8 +74,7 @@
     return {
       idHoja: String(cfg.ID_HOJA || "").trim(),
       pestana: String(cfg.NOMBRE_PESTANA || "Registro").trim() || "Registro",
-      plazo: numeroPlazo(cfg.PLAZO_DIAS_HABILES),
-      horaCorte: String(cfg.HORA_CORTE || "17:00").trim() || "17:00",
+      plazo: numeroPlazo(cfg.PLAZO_DIAS),
       archivoEjemplo: String(cfg.ARCHIVO_EJEMPLO || "ejemplo.csv").trim() || "ejemplo.csv",
       fechaReferencia: String(cfg.FECHA_REFERENCIA_EJEMPLO || "").trim()
     };
@@ -90,11 +89,11 @@
   function actualizarAyudas() {
     var cfg = configuracion();
     document.getElementById("ayuda-pendientes").textContent = "Sin fecha de notificación";
-    document.getElementById("ayuda-por-vencer").textContent = "Dentro de los " + cfg.plazo + " días hábiles";
-    document.getElementById("ayuda-vencidas").textContent = "Superaron los " + cfg.plazo + " días hábiles";
+    document.getElementById("ayuda-por-vencer").textContent = "Dentro de los " + cfg.plazo + " días calendario";
+    document.getElementById("ayuda-vencidas").textContent = "Superaron los " + cfg.plazo + " días calendario";
     var leyenda = document.getElementById("leyenda-plazo");
     if (leyenda) {
-      leyenda.textContent = "Plazo de " + cfg.plazo + " días hábiles desde la llegada del correo (Fecha notificación). El día de llegada no cuenta. Si llega a las " + cfg.horaCorte + " o después, o en sábado, domingo o festivo de Colombia, el conteo empieza el siguiente día hábil.";
+      leyenda.textContent = "El vencimiento es la fecha de notificación más " + cfg.plazo + " días calendario. Por vencer incluye el día del vencimiento. Sin fecha de notificación queda como Pendiente (sin fecha). No se usa la fecha de radicación ni la columna Fecha de vencimiento de la hoja.";
     }
   }
 
@@ -392,56 +391,40 @@
   }
 
   /*
-   * Respondida: el texto de "Estado respuesta" empieza por "Respond"
-   * (se ignoran mayúsculas y tildes). Esas filas no entran en las tres tarjetas.
-   * Vencida: pendiente y la fecha de vencimiento ya pasó.
-   * Por vencer: pendiente y vence hoy o dentro del umbral, inclusive.
-   * Pendiente: el resto, también las que no tienen fecha.
+   * Respondida: "Estado respuesta" empieza por "Respond".
+   * Sin fecha de notificación: Pendiente (sin fecha).
+   * Vencimiento = notificación + PLAZO_DIAS calendario.
+   * Por vencer si hoy es anterior o igual a ese día; vencida si ya pasó.
    */
   function clasificar(estadoRespuesta, fechaNotificacion, minutos, hoyMarca) {
     if (normalizarTexto(estadoRespuesta).indexOf("respond") === 0) return "respondida";
     if (fechaNotificacion == null) return "sin-fecha";
-    var vencimiento = vencimientoCalculado(fechaNotificacion, minutos);
+    var vencimiento = vencimientoCalculado(fechaNotificacion);
     if (hoyMarca > vencimiento) return "vencida";
     return "por-vencer";
   }
 
-  function festivosCercanos(fecha) {
-    var anio = new Date(fecha || fechaHoyBogota()).getUTCFullYear();
-    var conjunto = {};
-    [anio - 1, anio, anio + 1].forEach(function (valor) {
-      var festivos = Calendario.festivosDe(valor);
-      Object.keys(festivos).forEach(function (clave) { conjunto[clave] = true; });
-    });
-    return conjunto;
+  /* Vencimiento = fecha de notificación + PLAZO_DIAS, en días calendario. */
+  function vencimientoCalculado(fechaNotificacion) {
+    return fechaNotificacion + configuracion().plazo * 86400000;
   }
 
-  function vencimientoCalculado(fechaNotificacion, minutos) {
-    var cfg = configuracion();
-    return Calendario.fechaVencimiento(
-      fechaNotificacion,
-      minutos,
-      cfg.plazo,
-      festivosCercanos(fechaNotificacion),
-      Calendario.minutosCorte(cfg.horaCorte)
-    );
+  function textoCantidadDias(cantidad, singular, plural) {
+    return cantidad + " " + (cantidad === 1 ? singular : plural);
   }
 
   function textoDias(fila, hoyMarca) {
     if (fila.etiqueta === "contestadas vencidas" && fila.fechaRespuesta != null && fila.fechaVencimiento != null) {
-      var tarde = Calendario.diasHabilesHasta(fila.fechaVencimiento, fila.fechaRespuesta, festivosCercanos(fila.fechaNotificacion || hoyMarca));
-      return tarde === 1 ? "1 día hábil tarde" : tarde + " días hábiles tarde";
+      var tarde = diasEntre(fila.fechaVencimiento, fila.fechaRespuesta);
+      return textoCantidadDias(tarde, "día de atraso", "días de atraso");
     }
     if (fila.estado === "respondida") return fila.sinFechaRespuesta ? "Sin fecha de respuesta" : "A tiempo";
     if (fila.estado === "sin-fecha" || fila.fechaVencimiento == null) return "Sin fecha";
-    var festivos = festivosCercanos(fila.fechaNotificacion || hoyMarca);
     if (hoyMarca === fila.fechaVencimiento) return "Vence hoy";
     if (hoyMarca < fila.fechaVencimiento) {
-      var restantes = Calendario.diasHabilesHasta(hoyMarca, fila.fechaVencimiento, festivos);
-      return restantes === 1 ? "1 día hábil restante" : restantes + " días hábiles restantes";
+      return textoCantidadDias(diasEntre(hoyMarca, fila.fechaVencimiento), "día restante", "días restantes");
     }
-    var atraso = Calendario.diasHabilesHasta(fila.fechaVencimiento, hoyMarca, festivos);
-    return atraso === 1 ? "1 día hábil de atraso" : atraso + " días hábiles de atraso";
+    return textoCantidadDias(diasEntre(fila.fechaVencimiento, hoyMarca), "día de atraso", "días de atraso");
   }
 
   var ORDEN_ETIQUETAS = ["vence", "contesta", "vencidas", "contestadas", "contestadas vencidas"];
@@ -892,7 +875,7 @@
       ["Fecha", ""],
       ["Monto", "col-monto"],
       ["Causal", ""],
-      ["Días hábiles", ""],
+      ["Días restantes o de atraso", ""],
       ["Correo", ""]
     ].forEach(function (columna) {
       var th = document.createElement("th");
@@ -930,7 +913,7 @@
     tr.appendChild(celdaFecha(fila));
     tr.appendChild(celdaTexto("Monto", fila.montoTexto, "col-monto"));
     tr.appendChild(celdaCausal(fila));
-    tr.appendChild(celdaTexto("Días hábiles", fila.diasTexto, "col-dias"));
+    tr.appendChild(celdaTexto("Días restantes o de atraso", fila.diasTexto, "col-dias"));
     var correo = celdaCorreo(fila);
     correo.classList.add("col-correo");
     tr.appendChild(correo);
